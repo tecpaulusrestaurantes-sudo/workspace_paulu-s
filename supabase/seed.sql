@@ -1,6 +1,6 @@
 -- Dados iniciais do Workspace Paulu's (gerado a partir da versão Apps Script)
 begin;
-insert into ws_usuarios (email, nome, unidade, perfil) values ('tec@paulusrestaurantes.com.br', 'Tec', 'Escritório', 'super') on conflict (email) do nothing;
+insert into ws_usuarios (email, nome, unidade, perfil) values ('tec.paulusrestaurantes@gmail.com', 'Tec', 'Escritório', 'super'), ('tec@paulusrestaurantes.com.br', 'Tec', 'Escritório', 'super') on conflict (email) do nothing;
 insert into ws_grupos (nome, descricao) values ('RH', 'Departamento Pessoal (holerites, ponto, férias, currículos...)'), ('Gestão', 'Área Gestão: planilhas por unidade, custos e planejamento') on conflict do nothing;
 insert into ws_areas (id, nome, icone, descricao, acesso, ordem) values ('a-paulus', 'A Paulus', 'predio', 'Cultura, calendário, marca e comunicação.', '{}', 1) on conflict (id) do nothing;
 insert into ws_areas (id, nome, icone, descricao, acesso, ordem) values ('solicitacoes', 'Solicitações', 'chamado', 'Chamados de EPI, manutenção, utensílios e materiais, e pedidos.', '{}', 2) on conflict (id) do nothing;
