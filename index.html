@@ -2331,7 +2331,7 @@ const CONFIG = {
   SUPABASE_URL: 'https://cxfllpquidhzfhdilzfc.supabase.co',
   SUPABASE_KEY: 'sb_publishable_XyQNGDHmbGUmJHTCNzZvng_wA4WSm-y',      // chave pública (publishable). Nunca coloque a service_role aqui.
   PONTE_URL: '__PONTE_URL__',            // URL /exec do Apps Script "ponte" (planilhas, formulários, Agenda Google)
-  DOMINIO: 'paulusrestaurantes.com.br',
+  DOMINIO: '',                           // vazio = qualquer conta Google (só entra quem está cadastrado)
   NOME_SITE: "Workspace Paulu's",
   LINK_PAULINHO: '',    // opcional: chat do Paulinho
   CONTATO_TI: '',          // opcional: e-mail ou link da TI
@@ -2781,19 +2781,19 @@ function telaLogin(msg) {
     <div class="login-card">
       <img class="login-logo" src="${LOGO_B64}" alt="Paulu's Restaurantes Empresariais">
       <h1>${escB(CONFIG.NOME_SITE)}</h1>
-      <p>Entre com a sua conta Google da empresa.</p>
+      <p>Entre com a sua conta Google da Paulu's.</p>
       ${msg ? `<div class="login-erro">${escB(msg)}</div>` : ''}
       <button class="botao-google" id="btGoogle" onclick="entrarComGoogle()">
         <svg width="18" height="18" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>
         Entrar com Google</button>
-      <small>Use o e-mail <b>@${escB(CONFIG.DOMINIO)}</b>. Só entra quem foi cadastrado pela TI.</small>
+      <small>${CONFIG.DOMINIO ? `Use o e-mail <b>@${escB(CONFIG.DOMINIO)}</b>. ` : 'Use a conta Google que a TI cadastrou para você. '}Só entra quem foi cadastrado.</small>
     </div></div>`;
 }
 async function entrarComGoogle() {
   const bt = document.getElementById('btGoogle'); if (bt) { bt.disabled = true; bt.lastChild.textContent = ' Abrindo o Google...'; }
   const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: {
     redirectTo: location.origin + location.pathname,
-    queryParams: { hd: CONFIG.DOMINIO, prompt: 'select_account' } } });
+    queryParams: Object.assign({ prompt: 'select_account' }, CONFIG.DOMINIO ? { hd: CONFIG.DOMINIO } : {}) } });
   if (error) telaLogin('Não consegui abrir o login do Google: ' + error.message);
 }
 async function sair() { try { await sb.auth.signOut(); } finally { location.href = location.origin + location.pathname; } }
