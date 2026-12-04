@@ -388,10 +388,11 @@ function agenda_(req, quem) {
 /*
  * A chave do Gemini fica SÓ aqui, em Configurações do projeto > Propriedades do script:
  *   GEMINI_KEY    = chave criada em https://aistudio.google.com/apikey   (obrigatória)
- *   GEMINI_MODELO = opcional; padrão: gemini-flash-latest (cai para gemini-flash-lite-latest se o primeiro falhar)
+ *   GEMINI_MODELO = opcional (um ou mais, separados por vírgula); padrão: gemini-flash-lite-latest, com gemini-flash-latest de reserva
  * A base de conhecimento e as instruções vêm do Supabase (Administração › Paulinho), lidas com o login da pessoa.
  */
-const PAULINHO = { MAX_MENSAGENS: 12, MAX_CARACTERES: 2000, LIMITE_10MIN: 30, MINUTOS_BASE: 30 };
+const PAULINHO = { MAX_MENSAGENS: 12, MAX_CARACTERES: 2000, LIMITE_10MIN: 30, MINUTOS_BASE: 30,
+  MODELOS: ['gemini-flash-lite-latest', 'gemini-flash-latest'] };   // o lite responde mais rápido; o outro é reserva
 
 function paulinho_(req, quem) {
   const props = PropertiesService.getScriptProperties();
@@ -425,23 +426,32 @@ function paulinho_(req, quem) {
   const corpo = {
     systemInstruction: { parts: [{ text: sistema }] },
     contents: conversa,
-    generationConfig: { temperature: 0.2, maxOutputTokens: 4096 },
+    generationConfig: { temperature: 0.2, maxOutputTokens: 4096, thinkingConfig: { thinkingLevel: 'low' } },
   };
-  const modelos = [props.getProperty('GEMINI_MODELO'), 'gemini-flash-latest', 'gemini-flash-lite-latest']
-    .filter((m, i, a) => m && a.indexOf(m) === i);
-  let ultimo = '';
+  const modelos = String(props.getProperty('GEMINI_MODELO') || '').split(',').map(m => m.trim())
+    .concat(PAULINHO.MODELOS).filter((m, i, a) => m && a.indexOf(m) === i);
+  let ultimo = 'O Paulinho está fora do ar no momento. Tente de novo em instantes.';
+  const inicio = Date.now();
   for (let i = 0; i < modelos.length; i++) {
-    const r = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(modelos[i]) + ':generateContent', {
-      method: 'post', contentType: 'application/json', payload: JSON.stringify(corpo),
-      headers: { 'x-goog-api-key': chave }, muteHttpExceptions: true });
-    const cod = r.getResponseCode();
+    if (i && Date.now() - inicio > 40000) break;   // não deixa a pessoa esperando demais
+    let r;
+    try {
+      r = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(modelos[i]) + ':generateContent', {
+        method: 'post', contentType: 'application/json', payload: JSON.stringify(corpo),
+        headers: { 'x-goog-api-key': chave }, muteHttpExceptions: true });
+    } catch (e) { console.warn('Paulinho: ' + modelos[i] + ' sem resposta: ' + e); ultimo = 'O Paulinho demorou demais para responder. Tente de novo.'; continue; }
+    let cod = r.getResponseCode();
     let j = {};
     try { j = JSON.parse(r.getContentText()); } catch (e) { /* resposta estranha */ }
+    if (cod === 400 && /thinking/i.test(((j.error || {}).message) || '') && corpo.generationConfig.thinkingConfig) {
+      delete corpo.generationConfig.thinkingConfig;   // modelo que não aceita o ajuste de raciocínio
+      i--; continue;
+    }
     if (cod === 200) {
       const cand = (j.candidates || [])[0] || {};
       const texto = ((cand.content || {}).parts || []).filter(p => p.text && !p.thought).map(p => p.text).join('').trim();
       const uso = j.usageMetadata || {};
-      console.log('Paulinho: ' + quem.email + ' · ' + modelos[i] + ' · entrada ' + (uso.promptTokenCount || '?') + ' (cache ' + (uso.cachedContentTokenCount || 0) + ') · saída ' + (uso.candidatesTokenCount || '?'));
+      console.log('Paulinho: ' + quem.email + ' · ' + modelos[i] + ' · ' + (Date.now() - inicio) + ' ms · entrada ' + (uso.promptTokenCount || '?') + ' (cache ' + (uso.cachedContentTokenCount || 0) + ') · saída ' + (uso.candidatesTokenCount || '?'));
       const dia = 'pdia:' + Utilities.formatDate(agora, fuso, 'yyyyMMdd');
       cache.put(dia, String(Number(cache.get(dia) || 0) + 1), 21600 * 4);
       if (!texto) {
@@ -499,18 +509,19 @@ function paulinhoStatus_(req, quem) {
   exigirAdmin_(quem);
   const props = PropertiesService.getScriptProperties(), cache = CacheService.getScriptCache();
   const hoje = Number(cache.get('pdia:' + Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyyMMdd')) || 0);
-  return { ligado: !!props.getProperty('GEMINI_KEY'), modelo: props.getProperty('GEMINI_MODELO') || 'gemini-flash-latest', perguntasHoje: hoje };
+  return { ligado: !!props.getProperty('GEMINI_KEY'), modelo: props.getProperty('GEMINI_MODELO') || PAULINHO.MODELOS[0], perguntasHoje: hoje };
 }
 
 /** Rode no editor depois de colar a GEMINI_KEY: confere a chave e o modelo com uma pergunta simples. */
 function testarPaulinho() {
   const props = PropertiesService.getScriptProperties(), chave = props.getProperty('GEMINI_KEY');
   if (!chave) { Logger.log('Falta a propriedade GEMINI_KEY (Configurações do projeto > Propriedades do script).'); return; }
-  [props.getProperty('GEMINI_MODELO'), 'gemini-flash-latest', 'gemini-flash-lite-latest'].filter(Boolean).forEach(m => {
+  [props.getProperty('GEMINI_MODELO')].concat(PAULINHO.MODELOS).filter(Boolean).forEach(m => {
+    const t0 = Date.now();
     const r = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + m + ':generateContent', {
       method: 'post', contentType: 'application/json', headers: { 'x-goog-api-key': chave }, muteHttpExceptions: true,
       payload: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'Responda apenas: Paulinho pronto!' }] }] }) });
-    Logger.log(m + ' → ' + r.getResponseCode() + ' ' + r.getContentText().slice(0, 300));
+    Logger.log(m + ' → ' + r.getResponseCode() + ' em ' + (Date.now() - t0) + ' ms: ' + r.getContentText().slice(0, 300));
   });
 }
 
