@@ -30,17 +30,23 @@ const PONTE = {
 
 // ===================== ENTRADA =====================
 function doPost(e) {
-  let saida;
+  const inicio = Date.now();
+  let saida, acao = '?', quem = null;
   try {
     const req = JSON.parse((e && e.postData && e.postData.contents) || '{}');
-    const quem = quemEh_(req.token);
+    acao = String(req.acao || '?');
+    quem = quemEh_(req.token);
     const acoes = { painel: painel_, celula: celula_, responder: responder_, agenda: agenda_, importar: importar_ };
-    if (!acoes[req.acao]) throw new Error('Ação desconhecida.');
-    saida = { ok: true, dados: acoes[req.acao](req, quem) };
+    if (!acoes[acao]) throw new Error('Ação desconhecida.');
+    saida = { ok: true, dados: acoes[acao](req, quem) };
   } catch (err) {
+    console.warn('Ponte: ' + acao + ' (' + (quem ? quem.email : 'sem login') + ') falhou: ' + (err && err.stack ? err.stack : err));
     saida = { ok: false, erro: String(err && err.message ? err.message : err) };
   }
-  return ContentService.createTextOutput(JSON.stringify(saida)).setMimeType(ContentService.MimeType.JSON);
+  let texto;
+  try { texto = JSON.stringify(saida); } catch (err) { texto = JSON.stringify({ ok: false, erro: 'Resposta inválida: ' + err }); }
+  console.log('Ponte: ' + acao + ' · ' + (quem ? quem.email : '-') + ' · ' + (saida.ok ? 'ok' : 'erro') + ' · ' + (Date.now() - inicio) + ' ms · ' + texto.length + ' bytes');
+  return ContentService.createTextOutput(texto).setMimeType(ContentService.MimeType.JSON);
 }
 
 function doGet() {
