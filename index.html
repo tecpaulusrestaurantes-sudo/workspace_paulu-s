@@ -2674,13 +2674,15 @@ async function ponte(acao, dados) {
   const token = data && data.session ? data.session.access_token : '';
   const corpo = JSON.stringify(Object.assign({ acao: acao, token: token }, dados || {}));
   // leituras podem tentar de novo (o Google às vezes falha numa chamada isolada); gravações não, para não duplicar
-  const tentativas = acao === 'painel' || acao === 'agenda' || acao === 'paulinho' ? 3 : 1;
+  const tentativas = acao === 'painel' || acao === 'agenda' ? 3 : 1;
   let ultimoErro;
   for (let i = 0; i < tentativas; i++) {
     if (i) await new Promise(r => setTimeout(r, 800 * i));
     let r;
-    try { r = await fetch(CONFIG.PONTE_URL, { method: 'POST', body: corpo }); }
-    catch (e) { ultimoErro = new Error('Não consegui falar com o Google agora. Tente de novo em alguns segundos.'); continue; }
+    const ctl = window.AbortController ? new AbortController() : null, limite = ctl ? setTimeout(() => ctl.abort(), acao === 'paulinho' ? 75000 : 120000) : 0;
+    try { r = await fetch(CONFIG.PONTE_URL, { method: 'POST', body: corpo, signal: ctl ? ctl.signal : undefined }); }
+    catch (e) { ultimoErro = new Error(ctl && ctl.signal.aborted ? 'O Google demorou demais para responder. Tente de novo.' : 'Não consegui falar com o Google agora. Tente de novo em alguns segundos.'); continue; }
+    finally { clearTimeout(limite); }
     let j;
     try { j = await r.json(); } catch (e) { ultimoErro = new Error('A ponte com o Google respondeu algo inesperado.'); continue; }
     if (!j.ok) throw new Error(j.erro || 'Erro na ponte com o Google.');
