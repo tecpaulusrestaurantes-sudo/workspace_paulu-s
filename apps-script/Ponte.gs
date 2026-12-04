@@ -32,9 +32,13 @@ const PONTE = {
 function doPost(e) {
   const inicio = Date.now();
   let saida, acao = '?', quem = null;
+  const marca = 'diag_' + inicio + '_' + Math.random().toString(36).slice(2, 6);
   try {
-    const req = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    const bruto = (e && e.postData && e.postData.contents) || '{}';
+    const req = JSON.parse(bruto);
     acao = String(req.acao || '?');
+    // diário: anota o início; se a execução morrer sem chegar ao fim, a anotação fica (ver verDiagnostico)
+    diario_(marca, { quando: new Date(inicio).toISOString(), acao: acao, id: String(req.id || req.url || '').slice(0, 120), bytes: bruto.length });
     quem = quemEh_(req.token);
     const acoes = { painel: painel_, celula: celula_, responder: responder_, agenda: agenda_, importar: importar_ };
     if (!acoes[acao]) throw new Error('Ação desconhecida.');
@@ -46,7 +50,28 @@ function doPost(e) {
   let texto;
   try { texto = JSON.stringify(saida); } catch (err) { texto = JSON.stringify({ ok: false, erro: 'Resposta inválida: ' + err }); }
   console.log('Ponte: ' + acao + ' · ' + (quem ? quem.email : '-') + ' · ' + (saida.ok ? 'ok' : 'erro') + ' · ' + (Date.now() - inicio) + ' ms · ' + texto.length + ' bytes');
+  try {
+    const props = PropertiesService.getScriptProperties();
+    if (saida.ok) props.deleteProperty(marca);
+    else props.setProperty(marca, JSON.stringify({ quando: new Date(inicio).toISOString(), acao: acao, email: quem ? quem.email : '-', erro: saida.erro, ms: Date.now() - inicio, fim: true }));
+  } catch (err) { /* diário é opcional */ }
   return ContentService.createTextOutput(texto).setMimeType(ContentService.MimeType.JSON);
+}
+
+function diario_(marca, dados) {
+  try { PropertiesService.getScriptProperties().setProperty(marca, JSON.stringify(dados)); } catch (e) { /* opcional */ }
+}
+/** Rode no editor: mostra as chamadas que falharam (fim:false = morreram sem resposta) e limpa as antigas. */
+function verDiagnostico() {
+  const props = PropertiesService.getScriptProperties(), todas = props.getProperties(), agora = Date.now();
+  const itens = Object.keys(todas).filter(k => k.indexOf('diag_') === 0).sort().map(k => {
+    const t = Number(k.split('_')[1]);
+    if (agora - t > 7 * 864e5) { props.deleteProperty(k); return null; }
+    if (agora - t < 60000) return null;   // ainda pode estar rodando
+    const d = JSON.parse(todas[k]); d.fim = !!d.fim; return d;
+  }).filter(Boolean);
+  Logger.log(itens.length ? itens.map(d => JSON.stringify(d)).join('\n') : 'Nenhuma falha registrada.');
+  return itens;
 }
 
 function doGet() {
@@ -100,7 +125,7 @@ function painel_(req, quem) {
   if (req.forcar) CacheService.getScriptCache().remove(k);
   const salvo = cacheLer_(k);
   if (salvo) return salvo;
-  const ss = SpreadsheetApp.openById(idDoDrive_(p.planilha));
+  const ss = abrirPlanilha_(idDoDrive_(p.planilha));
   const nomes = p.abas ? p.abas.split(',').map(s => s.trim()).filter(String) : [ss.getSheets()[0].getName()];
   const abas = nomes.map(nome => {
     const sh = ss.getSheetByName(nome);
@@ -130,7 +155,7 @@ function celula_(req, quem) {
   const linha = Number(req.r), coluna = Number(req.c);
   if (!(linha >= 1 && coluna >= 1)) throw new Error('Célula inválida.');
   const nomes = p.abas ? p.abas.split(',').map(s => s.trim()) : null;
-  const ss = SpreadsheetApp.openById(idDoDrive_(p.planilha));
+  const ss = abrirPlanilha_(idDoDrive_(p.planilha));
   const sh = nomes ? (nomes.indexOf(req.aba) >= 0 ? ss.getSheetByName(req.aba) : null) : ss.getSheets()[0];
   if (!sh) throw new Error('Aba inválida.');
   if (p.intervalo) {
@@ -227,14 +252,15 @@ function responder_(req, quem) {
 /** Sem planilha configurada: grava numa planilha "Respostas" criada pela própria ponte (uma aba por formulário). */
 function abaDeRespostas_(f) {
   if (f.planilha) {
-    const ss = SpreadsheetApp.openById(idDoDrive_(f.planilha));
+    const ss = abrirPlanilha_(idDoDrive_(f.planilha), 'A planilha de respostas deste formulário não está compartilhada com a conta da ponte (TI). Peça para compartilharem como editora.');
     const sh = f.aba ? ss.getSheetByName(f.aba) : ss.getSheets()[0];
     if (!sh) throw new Error('A aba "' + f.aba + '" não existe na planilha de respostas.');
     return sh;
   }
   const props = PropertiesService.getScriptProperties();
   let ss;
-  try { ss = SpreadsheetApp.openById(props.getProperty('PLANILHA_RESPOSTAS')); } catch (e) {
+  try { ss = podeAbrir_(props.getProperty('PLANILHA_RESPOSTAS')) ? SpreadsheetApp.openById(props.getProperty('PLANILHA_RESPOSTAS')) : null; } catch (e) { ss = null; }
+  if (!ss) {
     ss = SpreadsheetApp.create(PONTE.NOME_SITE + ' · Respostas dos formulários');
     props.setProperty('PLANILHA_RESPOSTAS', ss.getId());
   }
@@ -264,6 +290,7 @@ function importar_(req, quem) {
   const m = String(req.url || '').match(/\/forms\/d\/(?!e\/)([\w-]{20,})/);
   if (!m) throw new Error('Cole o link de EDIÇÃO do Google Forms (…/forms/d/…/edit), não o link de resposta.');
   let form;
+  if (!podeAbrir_(m[1])) throw new Error('A conta da ponte (TI) não tem acesso a este formulário. Peça para o dono compartilhar como editora.');
   try { form = FormApp.openById(m[1]); } catch (e) { throw new Error('Não consegui abrir o formulário. A conta da ponte precisa ser editora dele.'); }
   const campos = [];
   const add = (pergunta, tipo, obrig, opcoes, ajuda) => campos.push({ pergunta: pergunta, tipo: tipo, obrig: !!obrig, opcoes: opcoes || '', ajuda: ajuda || '' });
@@ -295,16 +322,22 @@ function importar_(req, quem) {
       default: break;
     }
   });
-  let planilha = '', aba = '';
+  let planilha = '', aba = '', aviso = '';
   try {
     if (form.getDestinationType() === FormApp.DestinationType.SPREADSHEET) {
-      const ss = SpreadsheetApp.openById(form.getDestinationId());
+      const destino = form.getDestinationId();
+      if (!podeAbrir_(destino)) {
+        planilha = 'https://docs.google.com/spreadsheets/d/' + destino + '/edit';
+        aviso = 'A planilha de respostas deste formulário não está compartilhada com a conta da ponte (TI). Compartilhe como editora antes de ativar o formulário.';
+        throw new Error('sem acesso');
+      }
+      const ss = SpreadsheetApp.openById(destino);
       planilha = ss.getUrl();
       const sh = ss.getSheets().filter(s => { try { return String(s.getFormUrl() || '').indexOf(form.getId()) >= 0; } catch (e) { return false; } })[0];
       aba = sh ? sh.getName() : '';
     }
   } catch (e) { /* sem planilha vinculada */ }
-  return { titulo: form.getTitle(), descricao: String(form.getDescription() || '').slice(0, 500), planilha: planilha, aba: aba,
+  return { titulo: form.getTitle(), descricao: String(form.getDescription() || '').slice(0, 500), planilha: planilha, aba: aba, aviso: aviso,
            origem: form.getEditUrl(), campos: campos };
 }
 function nomeDoTipo_(t) {
@@ -363,6 +396,25 @@ function cacheGuardar_(k, obj, segundos) {
     const v = json.length < 90000 ? json : 'z' + Utilities.base64Encode(Utilities.gzip(Utilities.newBlob(json, 'application/json')).getBytes());
     if (v.length < 100000) CacheService.getScriptCache().put(k, v, segundos);
   } catch (e) { /* sem cache */ }
+}
+/**
+ * Abre a planilha só depois de conferir o acesso. IMPORTANTE: quando o SpreadsheetApp/FormApp.openById esbarra em
+ * falta de permissão, o Google marca a execução como "Falha" mesmo com try/catch, e a web app devolve uma página de
+ * erro (no navegador aparece como erro de CORS). Por isso a conferência vem antes, pela API do Drive, que não quebra.
+ */
+function abrirPlanilha_(id, msg) {
+  if (!podeAbrir_(id)) throw new Error(msg || 'A conta da ponte (TI) não tem acesso a esta planilha. Peça para compartilharem como editora.');
+  return SpreadsheetApp.openById(id);
+}
+function podeAbrir_(id) {
+  if (!id || !/^[\w-]{20,}$/.test(String(id))) return false;
+  const cache = CacheService.getScriptCache(), k = 'acesso:' + id;
+  if (cache.get(k) === '1') return true;
+  const r = UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files/' + id + '?fields=id&supportsAllDrives=true', {
+    headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true });
+  const ok = r.getResponseCode() === 200;
+  if (ok) cache.put(k, '1', 1800);
+  return ok;
 }
 function idDoDrive_(url) {
   const m = String(url).match(/\/d\/([\w-]{20,})/) || String(url).match(/[?&]id=([\w-]{20,})/);
