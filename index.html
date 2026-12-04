@@ -1054,10 +1054,10 @@ function itensEntre(ini, fim, comAniv = true, cal = 'todos') {
 const servidor = (fn, ...args) => Promise.resolve().then(() => API[fn](...args)).catch(e => { throw (e && e.message) ? e.message : String(e); });
 
 let tempoToast;
-function toast(msg, icone) {
+function toast(msg, icone, ms) {
   const t = document.getElementById('toast');
   t.innerHTML = (icone ? ic(icone, 16) : '') + esc(msg); t.classList.add('ver');
-  clearTimeout(tempoToast); tempoToast = setTimeout(() => t.classList.remove('ver'), 2200);
+  clearTimeout(tempoToast); tempoToast = setTimeout(() => t.classList.remove('ver'), ms || 2200);
 }
 
 /* ================= FAVORITOS ================= */
@@ -2235,6 +2235,7 @@ async function importarForm() {
   try {
     const r = await servidor('importarGoogleForms', url);
     fecharModal(); toast(`“${r.titulo}”: ${r.perguntas} perguntas importadas`, 'check');
+    if (r.aviso) setTimeout(() => toast(r.aviso, 'alerta', 9000), 2400);
     await Promise.all([carregarLista('formularios', true), recarregarDados()]);
     ir('form:' + r.id);
   } catch (e) { document.getElementById('impMsg').innerHTML = `<div class="erro">${esc(e)}</div>`; bt.disabled = false; bt.innerHTML = ic('check', 17) + ' Importar'; }
@@ -2775,7 +2776,7 @@ const API = {
       planilha: f.planilha || '', aba: f.aba || '', confirmacao: 'Resposta enviada!', ativo: false, origem: f.origem || '', campos: f.campos || [],
     }).select('id').single());
     return { id: novo.id, titulo: f.titulo, perguntas: (f.campos || []).filter(c => c.tipo !== 'secao' && c.tipo !== 'pagina').length,
-             etapas: (f.campos || []).filter(c => c.tipo === 'pagina').length + 1, planilha: !!f.planilha };
+             etapas: (f.campos || []).filter(c => c.tipo === 'pagina').length + 1, planilha: !!f.planilha, aviso: f.aviso || '' };
   },
 };
 
