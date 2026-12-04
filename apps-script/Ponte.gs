@@ -40,7 +40,8 @@ function doPost(e) {
     // diário: anota o início; se a execução morrer sem chegar ao fim, a anotação fica (ver verDiagnostico)
     diario_(marca, { quando: new Date(inicio).toISOString(), acao: acao, id: String(req.id || req.url || '').slice(0, 120), bytes: bruto.length });
     quem = quemEh_(req.token);
-    const acoes = { painel: painel_, celula: celula_, responder: responder_, agenda: agenda_, importar: importar_ };
+    const acoes = { painel: painel_, celula: celula_, responder: responder_, agenda: agenda_, importar: importar_,
+      paulinho: paulinho_, paulinhoStatus: paulinhoStatus_, paulinhoRecarregar: paulinhoRecarregar_ };
     if (!acoes[acao]) throw new Error('Ação desconhecida.');
     saida = { ok: true, dados: acoes[acao](req, quem) };
   } catch (err) {
@@ -382,6 +383,137 @@ function agenda_(req, quem) {
 }
 
 // ===================== AUXILIARES =====================
+
+// ===================== PAULINHO (assistente com Gemini) =====================
+/*
+ * A chave do Gemini fica SÓ aqui, em Configurações do projeto > Propriedades do script:
+ *   GEMINI_KEY    = chave criada em https://aistudio.google.com/apikey   (obrigatória)
+ *   GEMINI_MODELO = opcional; padrão: gemini-flash-latest (cai para gemini-flash-lite-latest se o primeiro falhar)
+ * A base de conhecimento e as instruções vêm do Supabase (Administração › Paulinho), lidas com o login da pessoa.
+ */
+const PAULINHO = { MAX_MENSAGENS: 12, MAX_CARACTERES: 2000, LIMITE_10MIN: 30, MINUTOS_BASE: 30 };
+
+function paulinho_(req, quem) {
+  const props = PropertiesService.getScriptProperties();
+  const chave = props.getProperty('GEMINI_KEY');
+  if (!chave) throw new Error('O Paulinho ainda não foi ligado: falta a chave do Gemini na ponte. Avise a TI.');
+
+  // limite por pessoa (evita abuso e estouro da cota gratuita)
+  const cache = CacheService.getScriptCache(), janela = Math.floor(Date.now() / 600000);
+  const kLim = 'plim:' + Utilities.base64EncodeWebSafe(quem.email) + ':' + janela, usados = Number(cache.get(kLim) || 0);
+  if (usados >= PAULINHO.LIMITE_10MIN) throw new Error('Você fez muitas perguntas seguidas. Espere alguns minutos e tente de novo.');
+  cache.put(kLim, String(usados + 1), 660);
+
+  // conversa: só texto, últimas mensagens, começando por quem pergunta
+  const conversa = (Array.isArray(req.mensagens) ? req.mensagens : []).slice(-PAULINHO.MAX_MENSAGENS)
+    .map(m => ({ role: m && m.papel === 'paulinho' ? 'model' : 'user', parts: [{ text: String((m && m.texto) || '').slice(0, PAULINHO.MAX_CARACTERES) }] }))
+    .filter(m => m.parts[0].text.trim());
+  while (conversa.length && conversa[0].role !== 'user') conversa.shift();
+  if (!conversa.length || conversa[conversa.length - 1].role !== 'user') throw new Error('Escreva sua pergunta.');
+
+  const base = basePaulinho_(quem);
+  let eu = {};
+  try { eu = sbGet_(quem, 'ws_usuarios?email=eq.' + encodeURIComponent(quem.email) + '&select=nome,unidade')[0] || {}; } catch (e) { /* segue sem */ }
+  const fuso = Session.getScriptTimeZone(), agora = new Date();
+  const sistema = base.instrucoes +
+    '\n\nCONTEXTO DESTA CONVERSA:' +
+    '\n- Hoje é ' + ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'][Number(Utilities.formatDate(agora, fuso, 'u')) % 7] +
+      ', ' + Utilities.formatDate(agora, fuso, "dd/MM/yyyy 'às' HH:mm") + ' (horário de Brasília).' +
+    '\n- Quem pergunta: ' + (eu.nome || nomeDoEmail_(quem.email)) + (eu.unidade ? ' · unidade cadastrada: ' + eu.unidade : ' · unidade não cadastrada') + '.' +
+    '\n\nBASE DE CONHECIMENTO (use somente o que está aqui):\n' + base.texto;
+
+  const corpo = {
+    systemInstruction: { parts: [{ text: sistema }] },
+    contents: conversa,
+    generationConfig: { temperature: 0.2, maxOutputTokens: 4096 },
+  };
+  const modelos = [props.getProperty('GEMINI_MODELO'), 'gemini-flash-latest', 'gemini-flash-lite-latest']
+    .filter((m, i, a) => m && a.indexOf(m) === i);
+  let ultimo = '';
+  for (let i = 0; i < modelos.length; i++) {
+    const r = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(modelos[i]) + ':generateContent', {
+      method: 'post', contentType: 'application/json', payload: JSON.stringify(corpo),
+      headers: { 'x-goog-api-key': chave }, muteHttpExceptions: true });
+    const cod = r.getResponseCode();
+    let j = {};
+    try { j = JSON.parse(r.getContentText()); } catch (e) { /* resposta estranha */ }
+    if (cod === 200) {
+      const cand = (j.candidates || [])[0] || {};
+      const texto = ((cand.content || {}).parts || []).filter(p => p.text && !p.thought).map(p => p.text).join('').trim();
+      const uso = j.usageMetadata || {};
+      console.log('Paulinho: ' + quem.email + ' · ' + modelos[i] + ' · entrada ' + (uso.promptTokenCount || '?') + ' (cache ' + (uso.cachedContentTokenCount || 0) + ') · saída ' + (uso.candidatesTokenCount || '?'));
+      const dia = 'pdia:' + Utilities.formatDate(agora, fuso, 'yyyyMMdd');
+      cache.put(dia, String(Number(cache.get(dia) || 0) + 1), 21600 * 4);
+      if (!texto) {
+        if (cand.finishReason === 'SAFETY' || (j.promptFeedback || {}).blockReason) return { texto: 'Não posso ajudar com esse assunto. Posso ajudar com a rotina da unidade, o TecFood e as receitas.' };
+        throw new Error('O Paulinho não conseguiu responder agora. Tente reformular a pergunta.');
+      }
+      return { texto: texto };
+    }
+    const msg = ((j.error || {}).message || r.getContentText()).slice(0, 300);
+    console.warn('Paulinho: Gemini ' + modelos[i] + ' respondeu ' + cod + ': ' + msg);
+    if (cod === 400 && /api key|API_KEY/i.test(msg)) throw new Error('A chave do Gemini na ponte é inválida. Avise a TI.');
+    if (cod === 403) throw new Error('A chave do Gemini não tem permissão para usar a API. Avise a TI.');
+    ultimo = cod === 429 ? 'O Paulinho está atendendo muita gente agora (limite do plano do Gemini). Tente de novo em 1 minuto.'
+      : 'O Paulinho está fora do ar no momento (' + cod + '). Tente de novo em instantes.';
+    if (cod !== 404 && cod !== 429 && cod < 500) break;   // erro do pedido: não adianta trocar de modelo
+  }
+  throw new Error(ultimo);
+}
+
+/** Instruções + base em texto. Fica no cache; Administração › Paulinho limpa ao salvar. */
+function basePaulinho_(quem) {
+  const k = 'paulinho:base';
+  const guardada = cacheLer_(k);
+  if (guardada) return guardada;
+  const cfg = {};
+  sbGet_(quem, 'ws_config?select=chave,valor&chave=like.paulinho_*').forEach(c => { cfg[c.chave] = c.valor; });
+  let itens = [], lote;
+  for (let de = 0; de < 20000; de += 1000) {
+    lote = sbGet_(quem, 'ws_paulinho?ativo=eq.true&select=categoria,pergunta,resposta,palavras&order=categoria,ordem,id&limit=1000&offset=' + de);
+    itens = itens.concat(lote);
+    if (lote.length < 1000) break;
+  }
+  let cat = null;
+  const linhas = [];
+  itens.forEach(it => {
+    if (it.categoria !== cat) { cat = it.categoria; linhas.push('', '## ' + cat); }
+    linhas.push('P: ' + String(it.pergunta).trim(), 'R: ' + String(it.resposta).trim() + (it.palavras ? '\n(palavras-chave: ' + it.palavras + ')' : ''));
+  });
+  const base = {
+    instrucoes: (cfg.paulinho_instrucoes || 'Você é o Paulinho, assistente virtual da Paulu\'s. Responda em português do Brasil usando só a base abaixo.').trim(),
+    texto: linhas.join('\n').trim() || '(base vazia)',
+    itens: itens.length,
+  };
+  cacheGuardar_(k, base, PAULINHO.MINUTOS_BASE * 60);
+  return base;
+}
+
+function paulinhoRecarregar_(req, quem) {
+  exigirAdmin_(quem);
+  CacheService.getScriptCache().remove('paulinho:base');
+  return { ok: true };
+}
+
+function paulinhoStatus_(req, quem) {
+  exigirAdmin_(quem);
+  const props = PropertiesService.getScriptProperties(), cache = CacheService.getScriptCache();
+  const hoje = Number(cache.get('pdia:' + Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyyMMdd')) || 0);
+  return { ligado: !!props.getProperty('GEMINI_KEY'), modelo: props.getProperty('GEMINI_MODELO') || 'gemini-flash-latest', perguntasHoje: hoje };
+}
+
+/** Rode no editor depois de colar a GEMINI_KEY: confere a chave e o modelo com uma pergunta simples. */
+function testarPaulinho() {
+  const props = PropertiesService.getScriptProperties(), chave = props.getProperty('GEMINI_KEY');
+  if (!chave) { Logger.log('Falta a propriedade GEMINI_KEY (Configurações do projeto > Propriedades do script).'); return; }
+  [props.getProperty('GEMINI_MODELO'), 'gemini-flash-latest', 'gemini-flash-lite-latest'].filter(Boolean).forEach(m => {
+    const r = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + m + ':generateContent', {
+      method: 'post', contentType: 'application/json', headers: { 'x-goog-api-key': chave }, muteHttpExceptions: true,
+      payload: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'Responda apenas: Paulinho pronto!' }] }] }) });
+    Logger.log(m + ' → ' + r.getResponseCode() + ' ' + r.getContentText().slice(0, 300));
+  });
+}
+
 function cacheLer_(k) {
   const s = CacheService.getScriptCache().get(k);
   if (!s) return null;
