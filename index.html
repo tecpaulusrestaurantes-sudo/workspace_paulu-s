@@ -1161,13 +1161,13 @@ const COR_TIPO = { formulario: ['#efe9fb', '#6b3fc9'], planilha: ['#e5f4ea', '#1
                    documento: ['#e6effc', '#2a5fbf'], agenda: ['#e2f4f3', '#157a74'] };
 let areaPorId, linkPorUrl;
 function prepararDados() {
-  D.links = D.paineis.map(p => ({ area: p.area, secao: 'Painéis', titulo: p.titulo, descricao: p.descricao, url: 'painel:' + p.id,
-    tipo: 'painel', icone: p.icone, destaque: p.destaque, restrito: p.restrito }))
+  D.links = D.paineis.flatMap(p => [p.area].concat(p.areas || []).map((a, i) => ({ area: a, secao: 'Painéis', titulo: p.titulo, descricao: p.descricao, url: 'painel:' + p.id,
+    tipo: 'painel', icone: p.icone, destaque: i ? '' : p.destaque, restrito: p.restrito, extra: i > 0 })))
     .concat((D.formularios || []).filter(f => f.ativo).map(f => ({ area: f.area, secao: f.secao, titulo: f.titulo, descricao: f.descricao,
       url: 'form:' + f.id, tipo: 'form', icone: f.icone, destaque: f.destaque, restrito: f.restrito })))
     .concat(D.links.filter(l => l.tipo !== 'painel' && l.tipo !== 'form'));
   areaPorId = Object.fromEntries(D.areas.map(a => [a.id, a]));
-  linkPorUrl = Object.fromEntries(D.links.map(l => [l.url, l]));
+  linkPorUrl = Object.fromEntries(D.links.slice().reverse().map(l => [l.url, l]));
 }
 prepararDados();
 
@@ -1417,6 +1417,7 @@ function telaArea(id) {
       </div>
     </div>
     ${id === 'a-paulus' ? htmlCultura() + htmlVideoPaulus() : ''}
+    ${blocoConsulta(D.paineis.filter(p => p.naArea && (p.area === id || (p.areas || []).indexOf(id) >= 0)))}
     ${secoes.length > 1 ? `<div class="ac-chips">${secoes.map((s, i) => `<button onclick="document.getElementById('sec${i}').scrollIntoView({behavior:'smooth', block:'start'})">${esc(s)} <small>${links.filter(l => (l.secao || 'Geral') === s).length}</small></button>`).join('')}</div>` : ''}
     ${links.length ? `<div class="secoes">${secoes.map((s, i) => {
       const daSecao = links.filter(l => (l.secao || 'Geral') === s);
@@ -1443,7 +1444,7 @@ function telaAtalhos() {
 
 function telaBusca(q) {
   const termos = norm(q).split(/\s+/).filter(Boolean);
-  const achados = D.links.filter(l => {
+  const achados = D.links.filter(l => !l.extra).filter(l => {
     const alvo = norm([l.titulo, l.descricao, l.secao, (areaPorId[l.area] || {}).nome, NOME_TIPO[l.tipo]].join(' '));
     return termos.every(t => alvo.includes(t));
   });
@@ -1768,15 +1769,15 @@ async function carregarPainel(id, forcar) {
   if (rota === 'painel:' + id) desenhar(false);
   try { PAINEL[id] = await servidor('painelDados', id, !!forcar); } catch (e) { PAINEL[id] = { erro: e }; }
   if (rota === 'painel:' + id) desenhar(false);
-  else if (rota === '' && document.getElementById('widgetPn') && WG.id === id) desenharWidget();
+  else if ((rota === '' || rota.indexOf('area:') === 0) && document.getElementById('widgetPn') && WG.id === id) desenharWidget();
 }
 
 /* ---------- painéis abertos na página inicial ---------- */
-const WG = { id: '', aba: 0, busca: '' };
-function blocoPaineisInicio() {
-  const lista = D.paineis.filter(p => p.inicio);
+const WG = { id: '', aba: 0, busca: '', ctx: '' };
+function blocoPaineisInicio() { return blocoConsulta(D.paineis.filter(p => p.inicio)); }
+function blocoConsulta(lista) {
   if (!lista.length) return '';
-  if (!lista.some(p => p.id === WG.id)) { WG.id = lista[0].id; WG.aba = 0; WG.busca = ''; }
+  if (WG.ctx !== rota || !lista.some(p => p.id === WG.id)) { WG.id = lista[0].id; WG.aba = 0; WG.busca = ''; WG.ctx = rota; }
   return `<h2>${ic('painel', 18)} Consulta rápida</h2>
     <div class="widget">
       ${lista.length > 1 ? `<div class="wg-paineis">${lista.map(p => { const l = linkPorUrl['painel:' + p.id];
@@ -1914,7 +1915,7 @@ async function salvarCelulaPn(td) {
 
 /* ================= ADMINISTRAÇÃO ================= */
 const ADM = { tabela: 'links', listas: {}, busca: '' };
-const ICONE_TAB = { paulinho: 'chat', links: 'link', paineis: 'painel', formularios: 'formulario', avisos: 'megafone', eventos: 'agenda', calendarios: 'grade', usuarios: 'pessoas', grupos: 'cadeado', aniversariantes: 'bolo' };
+const ICONE_TAB = { areas: 'pasta', paulinho: 'chat', links: 'link', paineis: 'painel', formularios: 'formulario', avisos: 'megafone', eventos: 'agenda', calendarios: 'grade', usuarios: 'pessoas', grupos: 'cadeado', aniversariantes: 'bolo' };
 const PERFIL_INFO = {
   'Super Admin': { cor: '#00694f', icone: 'escudo', txt: 'Acesso total e configura quem entra e o que cada um vê.' },
   'Admin': { cor: '#2f6fb3', icone: 'engrenagem', txt: 'Acesso total: vê todas as áreas e edita o conteúdo do portal.' },
@@ -1924,7 +1925,8 @@ const perfilDoItem = i => i.perfil && PERFIL_INFO[i.perfil] ? i.perfil : 'Usuár
 const dataBr = iso => iso ? iso.split('-').reverse().join('/') : '';
 const RESUMO = {
   links: i => [(D.areas.find(a => a.nome === i.area) || {}).nome || i.area, i.secao, i.destaque ? 'Mais usados' : ''],
-  paineis: i => [i.area, i.abas || 'primeira aba', i.inicio === 'SIM' ? 'Aberto no Início' : '', i.editavel === 'SIM' ? 'Editável' : ''],
+  paineis: i => [i.area + (i.areas ? ' + ' + i.areas : ''), i.abas || 'primeira aba', i.inicio === 'SIM' ? 'Aberto no Início' : '', i.na_area === 'SIM' ? 'Aberto na área' : '', i.editavel === 'SIM' ? 'Editável' : ''],
+  areas: i => [i.descricao, (D.links.filter(l => l.area === i.id).length) + ' itens', i.acesso ? '' : 'aberta a todos'],
   avisos: i => [dataBr(i.data), i.ate ? 'até ' + dataBr(i.ate) : ''],
   eventos: i => [(calPorId(i.calendario) || {}).nome || i.calendario, dataBr(i.inicio) + (i.fim && i.fim !== i.inicio ? ' a ' + dataBr(i.fim) : ''), i.hora, i.responsavel],
   calendarios: i => [i.descricao, i.painel ? 'com planilha original' : '', i.google ? 'Google Agenda' : ''],
@@ -1967,7 +1969,8 @@ function telaAdmin() {
       <span class="pf-ic">${ic(PERFIL_INFO[p].icone, 18)}</span><div><b>${p} <small>${contaPerfil(p)}</small></b><span>${PERFIL_INFO[p].txt}</span></div></div>`).join('')}</div>
       <p class="sub" style="font-size:13px">Quem não está nesta lista (ou está com “Pode entrar” desligado) não consegue abrir o portal.</p>`
     : t === 'paulinho' ? htmlAdminPaulinho()
-    : t === 'grupos' ? `<p class="sub" style="font-size:13px;margin-top:4px">Grupos liberam áreas e atalhos restritos (ex.: RH, Gestão) para quem tem perfil Usuário. Marque os grupos de cada pessoa na aba Usuários.</p>` : '';
+    : t === 'areas' ? `<p class="sub" style="font-size:13px;margin-top:4px">As áreas formam o menu lateral. Crie uma área aqui e depois escolha ela no campo “Área” dos atalhos, painéis e formulários. Para deixar uma área restrita, marque um grupo em “Quem pode ver”.</p>`
+    : t === 'grupos' ? `<p class="sub" style="font-size:13px;margin-top:4px"><b>Grupo não é área:</b> para criar uma área nova no menu, use a aba “Áreas”. Grupos liberam áreas e atalhos restritos (ex.: RH, Gestão) para quem tem perfil Usuário. Marque os grupos de cada pessoa na aba Usuários.</p>` : '';
   const LIM = 200, mostrar = itens.slice(0, LIM);
   return cab + explica + `<p class="sub" style="font-size:13px;margin:10px 0">${plural(itens.length, 'item', 'itens')}${itens.length > LIM ? ` · mostrando os ${LIM} primeiros, use a busca para achar os outros` : ''}</p>
     <div class="adm-lista">${mostrar.map(i => {
@@ -1976,6 +1979,7 @@ function telaAdmin() {
         : t === 'formularios' ? `<div class="ic" style="background:${tinta(i.cor || '#00906d', .14)};color:${i.cor || '#00906d'}">${ic(i.icone || 'formulario', 20)}</div>`
         : t === 'calendarios' ? `<div class="ic" style="background:${tinta(i.cor || '#00906d', .14)};color:${i.cor || '#00906d'}">${ic(i.icone || 'agenda', 20)}</div>`
         : t === 'usuarios' ? `<div class="ic av-perfil" style="background:${tinta(PERFIL_INFO[perfilDoItem(i)].cor, .14)};color:${PERFIL_INFO[perfilDoItem(i)].cor}">${esc(String(i.nome || i.email || '?').split(/[\s.@]+/).filter(Boolean).slice(0, 2).map(x => x[0]).join('').toUpperCase())}</div>`
+        : t === 'areas' ? `<div class="ic" style="background:var(--cor-clara);color:var(--cor-escura)">${ic(i.icone || 'pasta', 20)}</div>`
         : t === 'paulinho' ? `<div class="ic pl-ic-adm"><img src="${PAULINHO_ROSTO}" alt=""></div>`
         : t === 'eventos' && calPorId(i.calendario) ? `<div class="ic" style="background:${tinta(calPorId(i.calendario).cor, .14)};color:${calPorId(i.calendario).cor}">${ic(calPorId(i.calendario).icone || 'agenda', 20)}</div>`
         : `<div class="ic" style="background:#f2eee9;color:var(--suave)">${ic(ICONE_TAB[t], 20)}</div>`;
@@ -2018,7 +2022,7 @@ function htmlItensPick() {
   window._IP = D.links;
   const resumo = [lib.length ? `<span class="ip-lib">${plural(lib.length, 'liberado', 'liberados')}</span>` : '', oc.length ? `<span class="ip-oc">${plural(oc.length, 'escondido', 'escondidos')}</span>` : ''].filter(Boolean).join('');
   const grupos = D.areas.map(a => {
-    const itens = D.links.map((l, i) => [l, i]).filter(([l]) => l.area === a.id && (!termos.length || termos.every(t => norm(l.titulo + ' ' + (l.secao || '')).includes(t))));
+    const itens = D.links.map((l, i) => [l, i]).filter(([l]) => !l.extra && l.area === a.id && (!termos.length || termos.every(t => norm(l.titulo + ' ' + (l.secao || '')).includes(t))));
     if (!itens.length) return '';
     const nEx = itens.filter(([l]) => lib.indexOf(l.url) >= 0 || oc.indexOf(l.url) >= 0).length;
     return `<details ${nEx || termos.length || FORM.ipAberta === a.id ? 'open' : ''} ontoggle="if(this.open) FORM.ipAberta='${a.id}'"><summary>${ic(a.icone || 'pasta', 15)} ${esc(a.nome)}${a.restrita ? ' ' + ic('cadeado', 11) : ''}
@@ -2072,7 +2076,7 @@ function htmlForm() {
       case 'painel': ctl = `<select class="entrada" onchange="FORM.v['${c.id}']=this.value"><option value="">Nenhum</option>${D.paineis.map(p => `<option value="${p.id}" ${p.id === v[c.id] ? 'selected' : ''}>${esc(p.titulo)}</option>`).join('')}</select>`; break;
       case 'longo': ctl = `<textarea class="entrada" rows="${c.linhas || 2}" ${on}>${val}</textarea>`; break;
       case 'lista': ctl = `<select class="entrada" onchange="FORM.v['${c.id}']=this.value; atualizarPrevia()"><option value="">Escolha...</option>${c.opcoes.map(o => `<option ${o === v[c.id] ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`; break;
-      case 'simnao': ctl = `<label class="chave"><input type="checkbox" ${v[c.id] !== 'NÃO' ? 'checked' : ''} onchange="FORM.v['${c.id}']=this.checked?'SIM':'NÃO'; atualizarPrevia()"><span></span>${v[c.id] !== 'NÃO' ? 'Sim' : 'Não'}</label>`; break;
+      case 'simnao': ctl = `<label class="chave"><input type="checkbox" ${v[c.id] !== 'NÃO' ? 'checked' : ''} onchange="FORM.v['${c.id}']=this.checked?'SIM':'NÃO'; this.parentNode.lastChild.textContent=this.checked?'Sim':'Não'; atualizarPrevia()"><span></span>${v[c.id] !== 'NÃO' ? 'Sim' : 'Não'}</label>`; break;
       case 'data': ctl = `<input class="entrada" type="date" value="${val}" ${on}>`; break;
       case 'hora': ctl = `<input class="entrada" type="time" value="${val}" ${on}>`; break;
       case 'numero': ctl = `<input class="entrada" type="number" min="${c.min || ''}" max="${c.max || ''}" value="${val}" ${on}>`; break;
@@ -2080,6 +2084,7 @@ function htmlForm() {
       case 'email': ctl = `<input class="entrada" type="email" placeholder="nome@paulusrestaurantes.com.br" value="${val}" ${on}>`; break;
       case 'unidade': ctl = `<input class="entrada" list="lsUnid" value="${val}" ${on}><datalist id="lsUnid">${D.admin.unidades.map(u => `<option value="${esc(u)}">`).join('')}</datalist>`; break;
       case 'unidades': ctl = multi(c.id, D.admin.unidades); break;
+      case 'areas': ctl = multi(c.id, c.opcoes.filter(o => o !== v.area)); break;
       case 'grupos': ctl = D.admin.grupos.length ? `<div class="dica-campo">${esc(c.dica || 'Nada marcado = todos que entram no portal')}</div>${multi(c.id, D.admin.grupos)}`
           : `<div class="dica-campo">Nenhum grupo criado ainda${D.admin.super ? ' (crie na aba “Grupos de acesso”)' : ''}.</div>`; break;
       case 'google': {
@@ -2119,7 +2124,7 @@ function htmlForm() {
       <div class="campo"><label>${esc(c.rot)}${c.obrig ? ' <span style="color:var(--vermelho)">*</span>' : ''}</label>${dica}${ctl}</div>`;
   };
   const previa = FORM.t === 'links' || FORM.t === 'paineis' ? `<div class="previa"><span class="sub" style="font-size:12px">Prévia</span><div id="previa">${htmlPrevia()}</div></div>` : '';
-  const SING = { paulinho: 'pergunta do Paulinho', links: 'atalho', paineis: 'painel', formularios: 'formulário', avisos: 'aviso', eventos: 'evento', calendarios: 'calendário', usuarios: 'usuário', aniversariantes: 'aniversariante' };
+  const SING = { areas: 'área', paulinho: 'pergunta do Paulinho', links: 'atalho', paineis: 'painel', formularios: 'formulário', avisos: 'aviso', eventos: 'evento', calendarios: 'calendário', usuarios: 'usuário', aniversariantes: 'aniversariante' };
   return `<div class="modal-cab"><h2>${FORM.linha ? 'Editar ' : 'Novo '}${SING[FORM.t]}</h2>
       <button class="redondo" onclick="fecharModal()" aria-label="Fechar">${ic('fechar', 18)}</button></div>
     <div class="modal-corpo">${FORM.erro ? `<div class="erro">${esc(FORM.erro)}</div>` : ''}${previa}${esq.campos.map(campo).join('')}</div>
@@ -2851,7 +2856,7 @@ function montarD(b) {
     area: l.area, secao: l.secao, titulo: l.titulo, descricao: l.descricao, url: l.url, tipo: tipoDoLinkB(l.url), icone: l.icone,
     destaque: paraMim(l.destaque, false), restrito: (l.acesso || []).length > 0 || restrita[l.area] }));
   const paineis = b.paineis.filter(p => p.ativo && p.area in restrita).map(p => ({
-    id: p.id, area: p.area, titulo: p.titulo, descricao: p.descricao, icone: p.icone, editavel: p.editavel, inicio: p.inicio,
+    id: p.id, area: p.area, areas: (p.areas || []).filter(a => a !== p.area && a in restrita), naArea: !!p.na_area, titulo: p.titulo, descricao: p.descricao, icone: p.icone, editavel: p.editavel, inicio: p.inicio,
     destaque: paraMim(p.destaque, false), restrito: (p.acesso || []).length > 0 || restrita[p.area], planilha: total ? p.planilha : '' }));
   const formularios = b.forms.filter(f => (f.ativo || total) && f.area in restrita).map(f => ({
     id: f.id, titulo: f.titulo, descricao: f.descricao, icone: f.icone, cor: f.cor, area: f.area, secao: f.secao || 'Formulários', ativo: f.ativo,
@@ -2915,6 +2920,14 @@ function esquemas() {
       { id: 'acesso', rot: 'Quem pode ver', tipo: 'grupos' },
       { id: 'ativo', rot: 'Ativo', tipo: 'simnao', padrao: 'SIM' },
     ] },
+    areas: { tabela: 'ws_areas', pk: 'id', ordem: ['ordem', 'nome'], nome: 'Áreas', chave: 'nome', campos: [
+      { id: 'nome', rot: 'Nome da área (aparece no menu)', tipo: 'texto', obrig: true },
+      { id: 'descricao', rot: 'Descrição (aparece no topo da página da área)', tipo: 'longo' },
+      { id: 'icone', rot: 'Ícone', tipo: 'icone' },
+      { id: 'acesso', rot: 'Quem pode ver', tipo: 'grupos', dica: 'Nada marcado = todos que entram no portal. Marque um grupo para deixar a área restrita (Super Admin e Admin sempre veem).' },
+      { id: 'ordem', rot: 'Posição no menu (1 = primeira)', tipo: 'numero', min: 0, max: 99 },
+      { id: 'id', rot: 'ID', tipo: 'auto' },
+    ] },
     paineis: { tabela: 'ws_paineis', pk: 'id', ordem: ['ordem', 'titulo'], nome: 'Painéis', chave: 'titulo', campos: [
       { id: 'titulo', rot: 'Título', tipo: 'texto', obrig: true },
       { id: 'planilha', rot: 'Link da planilha', tipo: 'url', obrig: true },
@@ -2923,7 +2936,9 @@ function esquemas() {
       { id: 'area', rot: 'Área', tipo: 'lista', opcoes: areas, obrig: true, area: true },
       { id: 'icone', rot: 'Ícone', tipo: 'icone' },
       { id: 'descricao', rot: 'Descrição curta', tipo: 'longo' },
+      { id: 'areas', rot: 'Também aparece nas áreas', tipo: 'areas', opcoes: areas, dica: 'Opcional. O painel continua na área principal acima e ganha um atalho nas áreas marcadas aqui.' },
       { id: 'inicio', rot: 'Mostrar aberto na página inicial (consulta rápida)', tipo: 'simnao', padrao: 'NÃO' },
+      { id: 'na_area', rot: 'Mostrar aberto na página da área (consulta rápida da área)', tipo: 'simnao', padrao: 'NÃO' },
       { id: 'destaque', rot: 'Aparece em "Mais usados"', tipo: 'destaque' },
       { id: 'acesso', rot: 'Quem pode ver', tipo: 'grupos' },
       { id: 'editavel', rot: 'Administrador pode editar células pelo portal', tipo: 'simnao', padrao: 'NÃO' },
@@ -3035,6 +3050,7 @@ function paraTela(c, v) {
   if (c.area) return areaNome(v);
   switch (c.tipo) {
     case 'simnao': return v ? 'SIM' : 'NÃO';
+    case 'areas': return (v || []).map(areaNome).join(', ');
     case 'grupos': case 'calendarios': return (v || []).join(', ');
     case 'itens': case 'itens-par': return (v || []).join('\n');
     case 'perfil': return PERFIL_NOME[v] || 'Usuário';
@@ -3048,6 +3064,7 @@ function paraBanco(t, c, v) {
   switch (c.tipo) {
     case 'simnao': return v === '' ? c.padrao !== 'NÃO' : simB(v);
     case 'grupos': return listaB(v);
+    case 'areas': return listaB(v).map(areaId).filter(Boolean).filter((x, i, a) => a.indexOf(x) === i);
     case 'calendarios': { const ids = (BRUTO.cals || []).map(x => x.id); return listaB(v, /[\s,;]+/).filter(x => ids.indexOf(x) >= 0); }
     case 'itens': case 'itens-par': return listaB(v, /\s+/).filter(x => /^(https?:\/\/|painel:|form:)\S+$/.test(x)).filter((x, i, a) => a.indexOf(x) === i);
     case 'perfil': return PERFIL_DB[v] || 'usuario';
@@ -3152,6 +3169,17 @@ const API = {
     if (t === 'eventos' && row.fim && row.fim < row.inicio) throw new Error('A data "Até" é antes da data de início.');
     if (t === 'eventos' && row.fim === row.inicio) row.fim = null;
     if (t === 'links' && !row.url) row.ativo = false;
+    if (t === 'areas') {
+      if (!row.icone) row.icone = 'pasta';
+      if (row.ordem == null) row.ordem = BRUTO.areas.length + 1;
+      if (!linha) {
+        const base = normB(row.nome).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 30) || 'area';
+        let id = base, n = 2;
+        while (BRUTO.areas.some(a => a.id === id)) id = base + '-' + (n++);
+        row.id = id;
+      }
+    }
+    if (t === 'paineis' && row.areas) row.areas = row.areas.filter(a => a !== row.area);
     if (linha) {
       const pk = LINHAS[t] && LINHAS[t][linha];
       if (pk == null) throw new Error('Recarregue a lista e tente de novo.');
@@ -3167,7 +3195,9 @@ const API = {
   async adminExcluir(t, linha) {
     const esq = esquemas()[t], pk = LINHAS[t] && LINHAS[t][linha];
     if (!esq || pk == null) throw new Error('Recarregue a lista e tente de novo.');
-    const r = await q(sb.from(esq.tabela).delete().eq(esq.pk, pk).select(esq.pk));
+    const apagar = sb.from(esq.tabela).delete().eq(esq.pk, pk).select(esq.pk);
+    const r = t === 'areas' ? await q(apagar).catch(e => { throw /usado em outro lugar/.test(e.message)
+      ? new Error('Esta área ainda tem atalhos, painéis ou formulários. Mude eles para outra área antes de excluir.') : e; }) : await q(apagar);
     if (!r.length) throw new Error('Não encontrei este item (ou você não tem permissão).');
     if (t === 'paulinho') ponte('paulinhoRecarregar', {}).catch(() => {});
     return true;
