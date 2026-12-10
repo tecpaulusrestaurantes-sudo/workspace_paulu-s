@@ -838,6 +838,73 @@
     .barra button.ativo { color: var(--cor); font-weight: 600; }
   }
 
+
+  /* ===== Cultura Grupo Paulu's ===== */
+  .cultura { --verde-esc: #1f4d3b; margin: 16px 0 20px; background: #fff; border: 1px solid var(--borda); border-radius: 18px; padding: 18px 20px; box-shadow: var(--sombra); }
+  .cu-topo { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+  .cu-topo h2 { display: block; margin: 0; font-size: 20px; color: var(--verde-esc); letter-spacing: -.2px; }
+  .cu-topo p { margin: 0; color: var(--suave); font-size: 13.5px; }
+  .cu-grade { display: grid; grid-template-columns: 1fr 128px 1fr; gap: 14px; align-items: stretch; }
+  .cu-card { border-radius: 16px; padding: 16px 18px; position: relative; overflow: hidden; display: grid; grid-template-columns: 42px 1fr; gap: 4px 12px; align-items: start; }
+  .cu-card .cu-ic { grid-row: span 2; }
+  .cu-card h3, .cu-valores h3 { margin: 0; font-size: 11.5px; letter-spacing: 1.3px; text-transform: uppercase; }
+  .cu-card p { margin: 0; font-size: 14.5px; line-height: 1.45; font-weight: 600; }
+  .cu-ic { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; }
+  .cu-ic svg { width: 24px; height: 24px; }
+  .cu-missao { background: linear-gradient(140deg, var(--verde-esc), #143428); color: #fff; }
+  .cu-missao .cu-ic { background: rgba(255,255,255,.12); color: #fff; }
+  .cu-missao h3 { color: #b9e3d4; }
+  .cu-visao { background: var(--bege); color: var(--verde-esc); }
+  .cu-visao .cu-ic { background: #fff; color: var(--verde-esc); }
+  .cu-visao h3 { color: var(--cor-escura); }
+  .cu-centro { display: grid; place-items: center; }
+  .cu-anel { width: 122px; height: 122px; border-radius: 50%; border: 2px dotted #b8c9c1; display: grid; place-items: center; }
+  .cu-logo { width: 102px; height: 102px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #2a6550, var(--verde-esc) 70%); display: grid; place-items: center;
+             box-shadow: 0 8px 18px rgba(31, 77, 59, .28); }
+  .cu-logo img { width: 72px; filter: brightness(0) invert(1); opacity: .95; }
+  .cu-valores { margin-top: 14px; border-radius: 16px; padding: 14px 16px 16px; position: relative; overflow: hidden; color: #fff;
+                 background: radial-gradient(circle at 10% 0%, #2a6550, transparent 50%), linear-gradient(140deg, var(--verde-esc), #143428); }
+  .cu-valores::after { content: ""; position: absolute; right: -40px; bottom: -60px; width: 170px; height: 170px; border-radius: 50%; border: 2px dotted rgba(255,255,255,.12); }
+  .cu-val-cab { position: relative; z-index: 1; display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .cu-val-cab .cu-ic { width: 34px; height: 34px; border-radius: 10px; background: rgba(255,255,255,.12); color: #fff; }
+  .cu-val-cab .cu-ic svg { width: 20px; height: 20px; }
+  .cu-val-cab h3 { color: #b9e3d4; }
+  .cu-val-cab p { margin: 0; color: rgba(255,255,255,.7); font-size: 13px; }
+  .cu-valores ul { position: relative; z-index: 1; list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+  .cu-valores li { display: inline-flex; align-items: center; gap: 8px; padding: 4px 14px 4px 4px; border-radius: 999px;
+                   background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14); font-weight: 600; font-size: 13.5px; }
+  .cu-v-ic { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--bege); color: var(--verde-esc); flex: none; }
+  .cu-v-ic svg { width: 17px; height: 17px; }
+  @media (max-width: 900px) {
+    .cu-grade { grid-template-columns: 1fr; gap: 10px; }
+    .cu-centro { display: none; }
+  }
+  @media (max-width: 760px) {
+    .cultura { padding: 16px 14px; }
+    .cu-topo { display: block; }
+    .cu-topo h2 { font-size: 18px; margin-bottom: 2px; }
+    .cu-topo p { font-size: 13px; }
+    .cu-card { padding: 14px; }
+    .cu-card p { font-size: 14px; }
+    .cu-valores { padding: 14px 12px; }
+    .cu-val-cab p { display: none; }
+    .cu-valores ul { gap: 6px; }
+    .cu-valores li { font-size: 12.5px; padding: 3px 11px 3px 3px; gap: 6px; }
+    .cu-v-ic { width: 26px; height: 26px; }
+    .cu-v-ic svg { width: 15px; height: 15px; }
+  }
+
+  .cu-video { display: grid; grid-template-columns: minmax(220px, 1fr) minmax(0, 1.9fr); gap: 20px; align-items: center; margin: 0 0 20px;
+              background: #fff; border: 1px solid var(--borda); border-radius: 18px; padding: 18px 20px; box-shadow: var(--sombra); }
+  .cu-vid-ic { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--cor-clara); color: var(--cor-escura); }
+  .cu-vid-txt h2 { display: block; margin: 10px 0 6px; font-size: 20px; color: #1f4d3b; }
+  .cu-vid-txt p { margin: 0 0 10px; color: var(--suave); font-size: 14px; line-height: 1.5; }
+  .cu-vid-txt small { display: inline-flex; align-items: center; gap: 5px; color: var(--suave); font-size: 12.5px; font-weight: 600; }
+  .cu-vid-quadro { border-radius: 14px; overflow: hidden; background: #0d1f18; aspect-ratio: 16 / 9; box-shadow: 0 8px 22px rgba(31, 77, 59, .18); }
+  .cu-vid-quadro video { width: 100%; height: 100%; display: block; object-fit: cover; background: #0d1f18; }
+  @media (max-width: 900px) { .cu-video { grid-template-columns: 1fr; } }
+  @media (max-width: 760px) { .cu-video { padding: 14px; gap: 12px; } .cu-vid-txt h2 { font-size: 18px; } .cu-vid-txt p { font-size: 13.5px; } }
+
   /* ===== Paulinho ===== */
   .lat-menu .item-paulinho img { width: 24px; height: 24px; border-radius: 50%; background: var(--bege); object-fit: cover; object-position: top; margin: -2px -2px; flex: none; }
   .tag-ia { margin-left: auto; font-size: 10px; font-weight: 700; letter-spacing: .4px; background: var(--cor-clara); color: var(--cor-escura); border-radius: 6px; padding: 2px 6px; }
@@ -1005,6 +1072,7 @@ const P = {
   expandir: '<path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/>',
   recarregar: '<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>',
   relogio: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  play: '<circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l6-3.5z"/>',
   pin: '<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
   grade: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9.3h16M4 14.6h16M9.3 4v16M14.6 4v16"/>',
   lista: '<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01"/>',
@@ -1280,6 +1348,53 @@ function linhaLink(l) {
     <button class="fav ${f ? 'on' : ''}" data-url="${esc(l.url)}" title="${f ? 'Tirar de Meus atalhos' : 'Adicionar em Meus atalhos'}" aria-label="${f ? 'Tirar de Meus atalhos' : 'Adicionar em Meus atalhos'}"
       onclick="alternarFav(event, '${esc(l.url)}')">${ic('estrela', 18)}</button></a>`;
 }
+
+/* ----- Cultura Grupo Paulu's (aparece na área A Paulus) ----- */
+const CULTURA = {
+  missao: 'Alimentar pessoas transformando insumos frescos e in natura em refeições de sabor.',
+  visao: 'Ser referência no segmento de alimentação, destacando-se com excelência pelo atendimento, qualidade do produto e inovação.',
+  valores: [['Família', 'familia'], ['Deus', 'deus'], ['Pontualidade', 'pontualidade'], ['Segurança', 'seguranca'], ['Confiança', 'confianca'], ['Coragem', 'coragem'],
+            ['Respeito', 'respeito'], ['Comprometimento', 'comprometimento'], ['Transparência', 'transparencia'], ['Solidariedade', 'solidariedade'], ['Integridade', 'integridade']],
+};
+const IC_CULTURA = {
+  missao: '<circle cx="12" cy="13" r="6.5"/><circle cx="12" cy="13" r="3.2"/><path d="M3 4v5a1.5 1.5 0 0 0 3 0V4M4.5 9.5V21M21 4c-1.7.6-2.5 2.4-2.5 5v3H21M21 4v17"/>',
+  visao: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/><path d="M12 1.5v1.5M4.5 3.5l1 1.2M19.5 3.5l-1 1.2"/>',
+  valores: '<path d="M2 15h3l4.5 3.5c.8.6 1.8.6 2.6.1L20 14c.9-.6 1-1.8.2-2.5-.6-.5-1.5-.5-2.1-.1L14 14h-3.5"/><path d="M5 15l3.2-2.6c.7-.6 1.6-.9 2.5-.9H14a1.5 1.5 0 0 1 0 3"/><path d="M14 9.5V5M14 7c-2.4 0-3.8-1.3-4-3.5 2.4 0 3.8 1.3 4 3.5zM14 6c.3-2 1.7-3.2 4-3.2-.2 2.2-1.6 3.4-4 3.2z"/>',
+  familia: '<circle cx="8" cy="7" r="2.6"/><circle cx="16.5" cy="8" r="2.2"/><circle cx="12.3" cy="13.2" r="1.8"/><path d="M3.5 19c0-3 2-5.2 4.5-5.2 1 0 1.9.3 2.6.9M21 19c0-2.6-1.8-4.6-4.3-4.6-.9 0-1.7.3-2.4.8M9 20c0-2 1.5-3.4 3.3-3.4s3.3 1.4 3.3 3.4"/>',
+  deus: '<circle cx="12" cy="12" r="3.5"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>',
+  pontualidade: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4.5l3 2M9.5 2.5h5M12 2.5V5"/>',
+  seguranca: '<path d="M12 2.8 4.5 5.8v5.4c0 4.6 3.2 8.4 7.5 10 4.3-1.6 7.5-5.4 7.5-10V5.8z"/><path d="m8.8 12 2.3 2.3 4.2-4.5"/>',
+  confianca: '<path d="m2.5 11 3.5-4 4 1.5 2.5-1.5 4.5 1 4.5 3"/><path d="m21.5 11-3.6 3.8M6 7l-3.5 4 7.4 7.6c.6.6 1.6.6 2.2 0l.4-.4M9.5 16.5l1.6 1.6M12 14.5l2.2 2.2M14 12.5l2.2 2.2M10.5 8.5 8 11c-.6.6-.6 1.4 0 2 .6.5 1.4.5 2 0l2.6-2.4 4.6 4.3"/>',
+  coragem: '<path d="M12 21.5c-4 0-7-2.8-7-6.6 0-3.4 2.3-5.4 3.6-8 .8 1.6 1.4 2.8 2.8 3.6.2-2.8 1.4-5.3 3.4-7 .3 3 1.6 4.6 3 6.4 1 1.3 1.2 3 1.2 4.4 0 4.1-3 7.2-7 7.2z"/><path d="M12 21.5c-1.7 0-3-1.3-3-3 0-1.6 1.2-2.6 1.8-3.8.6.8 1.1 1.2 1.9 1.4.1-1.2.7-2.2 1.4-2.8.4 1.4 1 2.4 1 3.7 0 2.5-1.4 4.5-3.1 4.5z"/>',
+  respeito: '<path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.3 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/>',
+  comprometimento: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/><path d="M12 12 19 5M16.5 4.5 19 5l.5 2.5"/>',
+  transparencia: '<path d="M7 3.5h10l4 5.5-9 11.5L3 9z"/><path d="M3 9h18M9.5 3.5 8 9l4 11.5L16 9l-1.5-5.5"/>',
+  solidariedade: '<path d="M2.5 14.5h3l4.3 3.4c.8.6 1.8.6 2.6.1l7.6-4.6c.9-.6 1-1.8.2-2.5-.6-.5-1.5-.5-2.1-.1L14.5 13H11"/><path d="M5.5 14.5 8.8 12c.6-.5 1.4-.7 2.2-.7h3.5a1.3 1.3 0 0 1 0 2.6"/><path d="M14.5 9.3s-3.3-2-3.3-4.4a1.9 1.9 0 0 1 3.3-1.2 1.9 1.9 0 0 1 3.3 1.2c0 2.4-3.3 4.4-3.3 4.4z"/>',
+  integridade: '<path d="M3.5 20.5h17M5 17.5h14M4 7.5 12 3l8 4.5zM6.5 10v7.5M10 10v7.5M14 10v7.5M17.5 10v7.5"/>',
+};
+const icCultura = (k, t) => `<svg viewBox="0 0 24 24" width="${t}" height="${t}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC_CULTURA[k]}</svg>`;
+function htmlVideoPaulus() {
+  return `<section class="cu-video" aria-labelledby="cuVid">
+    <div class="cu-vid-txt"><span class="cu-vid-ic">${ic('play', 20)}</span><h2 id="cuVid">Conheça a Paulu's</h2>
+      <p>Vídeo de apresentação da empresa: nossa estrutura, a logística diária, o setor de qualidade e segurança e as pessoas que fazem tudo acontecer.</p>
+      <small>${ic('relogio', 14)} 2 min</small></div>
+    <div class="cu-vid-quadro"><video controls preload="none" playsinline poster="video/apresentacao.jpg">
+      <source src="video/apresentacao.mp4" type="video/mp4">Seu navegador não conseguiu abrir o vídeo.</video></div>
+  </section>`;
+}
+function htmlCultura() {
+  return `<section class="cultura" aria-labelledby="cuTit">
+    <div class="cu-topo"><h2 id="cuTit">Cultura Grupo Paulu's</h2><p>O que guia o nosso trabalho todos os dias, em cada unidade e em cada refeição.</p></div>
+    <div class="cu-grade">
+      <article class="cu-card cu-missao"><div class="cu-ic">${icCultura('missao', 24)}</div><h3>Missão</h3><p>${esc(CULTURA.missao)}</p></article>
+      <div class="cu-centro" aria-hidden="true"><div class="cu-anel"><div class="cu-logo"><img src="${LOGO}" alt=""></div></div></div>
+      <article class="cu-card cu-visao"><div class="cu-ic">${icCultura('visao', 24)}</div><h3>Visão</h3><p>${esc(CULTURA.visao)}</p></article>
+    </div>
+    <article class="cu-valores"><div class="cu-val-cab"><div class="cu-ic">${icCultura('valores', 20)}</div><h3>Valores</h3><p>· o que não abrimos mão, todos os dias</p></div>
+      <ul>${CULTURA.valores.map(([v, k]) => `<li><span class="cu-v-ic">${icCultura(k, 17)}</span><span>${esc(v)}</span></li>`).join('')}</ul></article>
+  </section>`;
+}
+
 function telaArea(id) {
   const a = areaPorId[id];
   if (!a) return `<div class="vazio">Área não encontrada ou sem acesso.<br><br><button class="botao" onclick="ir('')">Voltar ao início</button></div>`;
@@ -1300,6 +1415,7 @@ function telaArea(id) {
         <div class="ac-nums"><span>${plural(links.length, 'atalho', 'atalhos')}</span>${nums}</div>
       </div>
     </div>
+    ${id === 'a-paulus' ? htmlCultura() + htmlVideoPaulus() : ''}
     ${secoes.length > 1 ? `<div class="ac-chips">${secoes.map((s, i) => `<button onclick="document.getElementById('sec${i}').scrollIntoView({behavior:'smooth', block:'start'})">${esc(s)} <small>${links.filter(l => (l.secao || 'Geral') === s).length}</small></button>`).join('')}</div>` : ''}
     ${links.length ? `<div class="secoes">${secoes.map((s, i) => {
       const daSecao = links.filter(l => (l.secao || 'Geral') === s);
