@@ -906,6 +906,12 @@
   @media (max-width: 900px) { .cu-video { grid-template-columns: 1fr; } }
   @media (max-width: 760px) { .cu-video { padding: 14px; gap: 12px; } .cu-vid-txt h2 { font-size: 18px; } .cu-vid-txt p { font-size: 13.5px; } }
 
+  .pn-embed { border: 1px solid var(--borda); border-radius: 14px; overflow: hidden; background: #fff; box-shadow: var(--sombra); }
+  .pn-embed iframe { display: block; width: 100%; border: 0; height: 520px; background: #fff; }
+  .pn-embed.grande iframe { height: max(560px, calc(100vh - 250px)); }
+  .pn-embed-dica { display: flex; gap: 6px; align-items: center; color: var(--suave); font-size: 12.5px; margin: 8px 2px 0; }
+  @media (max-width: 760px) { .pn-embed iframe { height: 440px; } .pn-embed.grande iframe { height: calc(100dvh - 230px); } }
+
   /* ===== Paulinho ===== */
   .lat-menu .item-paulinho img { width: 24px; height: 24px; border-radius: 50%; background: var(--bege); object-fit: cover; object-position: top; margin: -2px -2px; flex: none; }
   .tag-ia { margin-left: auto; font-size: 10px; font-weight: 700; letter-spacing: .4px; background: var(--cor-clara); color: var(--cor-escura); border-radius: 6px; padding: 2px 6px; }
@@ -1764,6 +1770,8 @@ let pnAba = 0, pnBusca = '', pnEditando = false;
 const ehNumero = v => /^(R\$\s*)?-?[\d.]*\d(,\d+)?\s*%?$/.test(String(v).trim());
 
 async function carregarPainel(id, forcar) {
+  const pe = D.paineis.find(x => x.id === id);
+  if (pe && pe.embed) { if (forcar) { const f = document.querySelector('iframe[data-pn="' + id + '"]'); if (f) f.src = f.src; } return; }
   if (PAINEL[id] && !forcar) return;
   PAINEL[id] = { carregando: true };
   if (rota === 'painel:' + id) desenhar(false);
@@ -1787,6 +1795,8 @@ function blocoConsulta(lista) {
 }
 function htmlWidget() {
   const p = D.paineis.find(x => x.id === WG.id);
+  if (p.embed) return `<div class="wg-topo"><span class="sub" style="font-size:13px">${ic('painel', 14)} ${esc(p.tipoGoogle)}</span>
+      <a class="ver-mais" style="margin:0" onclick="ir('painel:${p.id}')">${ic('externo', 14)} Abrir em tela inteira</a></div>` + htmlIframePainel(p, 'widget-embed');
   if (!PAINEL[p.id]) carregarPainel(p.id);
   const dados = PAINEL[p.id] || { carregando: true };
   const topo = `<div class="wg-topo"><label class="pn-busca">${ic('busca', 16)}<input id="wgQ" placeholder="Procurar em ${esc(p.titulo)}..." value="${esc(WG.busca)}"
@@ -1830,6 +1840,7 @@ function estruturar(aba) {
 function telaPainel(id) {
   const p = D.paineis.find(x => x.id === id);
   if (!p) return `<div class="vazio">Painel não encontrado ou sem acesso.<br><br><button class="botao" onclick="ir('')">Voltar ao início</button></div>`;
+  if (p.embed) return telaPainelIncorporado(p);
   if (!PAINEL[id]) carregarPainel(id);
   const dados = PAINEL[id] || { carregando: true };
   const area = areaPorId[p.area] || {};
@@ -1856,6 +1867,21 @@ function telaPainel(id) {
   return cab + abas + barra + renderAba(aba, pnBusca, pnEditando);
 }
 
+function htmlIframePainel(p, classe) {
+  return `<div class="pn-embed ${classe || ''}"><iframe data-pn="${p.id}" src="${esc(p.embed)}" title="${esc(p.titulo)}" loading="lazy" allowfullscreen
+      allow="fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+    <p class="pn-embed-dica">${ic('cadeado', 13)} Não apareceu? Entre no Google com uma conta que tenha acesso a este conteúdo (${esc(p.tipoGoogle)}), ou peça para quem cuida dele compartilhar com você.</p>`;
+}
+function telaPainelIncorporado(p) {
+  const area = areaPorId[p.area] || {}, l = linkPorUrl['painel:' + p.id];
+  return `<div class="trilha"><a onclick="ir('')">Início</a> › <a onclick="ir('area:${p.area}')">${esc(area.nome || '')}</a> › ${esc(p.titulo)}</div>
+    <div class="pn-cab">${icBox(l, 26, 'ic grande')}<div style="flex:1;min-width:0"><h1>${esc(p.titulo)} <span class="tag">${esc(p.tipoGoogle)}</span></h1>${p.descricao ? `<p class="sub">${esc(p.descricao)}</p>` : ''}</div>
+      <div class="pn-acoes">
+        <button class="fav-btn ${ehFav(l.url) ? 'on' : ''}" onclick="alternarFav(event, '${esc(l.url)}')">${ic('estrela', 17)} ${ehFav(l.url) ? 'Nos meus atalhos' : 'Fixar'}</button>
+        <button class="botao sec pq" onclick="carregarPainel('${p.id}', true)">${ic('atualizar', 15)} Recarregar</button>
+        <a class="botao sec pq" href="${esc(p.origem)}" target="_blank" rel="noopener">${ic('externo', 15)} Abrir no Google</a>
+      </div></div>` + htmlIframePainel(p, 'grande');
+}
 function renderAba(aba, busca, editando) {
   const termos = norm(busca).split(/\s+/).filter(Boolean);
   const casa = l => !termos.length || termos.every(t => norm(l.v.join(' ')).includes(t));
@@ -2813,6 +2839,29 @@ async function ponte(acao, dados) {
   throw ultimoErro;
 }
 
+/* ---------- painéis incorporados (Looker Studio, Docs, Slides, Sheets, Drive) ---------- */
+function incorporarB(p) { return !!p.incorporado || !/\/spreadsheets\/d\/(?!e\/)/.test(String(p.planilha || '')); }
+function tipoGoogleB(u) {
+  u = String(u || '');
+  if (/lookerstudio|datastudio/.test(u)) return 'Looker Studio';
+  if (/\/document\//.test(u)) return 'Documento';
+  if (/\/presentation\//.test(u)) return 'Apresentação';
+  if (/\/spreadsheets\//.test(u)) return 'Planilha';
+  if (/\/forms\//.test(u)) return 'Formulário';
+  return 'Arquivo do Drive';
+}
+function urlIncorporada(u) {
+  u = String(u || '').trim(); let m;
+  if ((m = u.match(/^https:\/\/(?:lookerstudio|datastudio)\.google\.com\/(?:u\/\d+\/)?(?:embed\/)?reporting\/([\w-]+)(\/page\/[\w-]+)?/)))
+    return 'https://lookerstudio.google.com/embed/reporting/' + m[1] + (m[2] || '');
+  if (/\/d\/e\//.test(u)) return u + (/\/pubhtml/.test(u) && !/widget=/.test(u) ? (u.indexOf('?') < 0 ? '?' : '&') + 'widget=true&headers=false' : /\/viewform/.test(u) && !/embedded=/.test(u) ? (u.indexOf('?') < 0 ? '?' : '&') + 'embedded=true' : '');
+  if ((m = u.match(/^https:\/\/docs\.google\.com\/document\/d\/([\w-]+)/))) return 'https://docs.google.com/document/d/' + m[1] + '/preview';
+  if ((m = u.match(/^https:\/\/docs\.google\.com\/presentation\/d\/([\w-]+)/))) return 'https://docs.google.com/presentation/d/' + m[1] + '/embed?start=false&loop=false&delayms=5000';
+  if ((m = u.match(/^https:\/\/docs\.google\.com\/spreadsheets\/d\/([\w-]+)/))) { const g = u.match(/[#&?]gid=(\d+)/); return 'https://docs.google.com/spreadsheets/d/' + m[1] + '/preview' + (g ? '#gid=' + g[1] : ''); }
+  if ((m = u.match(/^https:\/\/drive\.google\.com\/(?:file\/d\/|open\?id=)([\w-]+)/))) return 'https://drive.google.com/file/d/' + m[1] + '/preview';
+  return u;
+}
+
 /* ---------- carga de tudo que a pessoa pode ver (as regras estão no banco) ---------- */
 async function carregarBruto() {
   const email = SESSAO.user.email.toLowerCase();
@@ -2857,7 +2906,8 @@ function montarD(b) {
     destaque: paraMim(l.destaque, false), restrito: (l.acesso || []).length > 0 || restrita[l.area] }));
   const paineis = b.paineis.filter(p => p.ativo && p.area in restrita).map(p => ({
     id: p.id, area: p.area, areas: (p.areas || []).filter(a => a !== p.area && a in restrita), naArea: !!p.na_area, titulo: p.titulo, descricao: p.descricao, icone: p.icone, editavel: p.editavel, inicio: p.inicio,
-    destaque: paraMim(p.destaque, false), restrito: (p.acesso || []).length > 0 || restrita[p.area], planilha: total ? p.planilha : '' }));
+    destaque: paraMim(p.destaque, false), restrito: (p.acesso || []).length > 0 || restrita[p.area], planilha: total ? p.planilha : '',
+    embed: incorporarB(p) ? urlIncorporada(p.planilha) : '', origem: incorporarB(p) ? p.planilha : '', tipoGoogle: incorporarB(p) ? tipoGoogleB(p.planilha) : 'Planilha' }));
   const formularios = b.forms.filter(f => (f.ativo || total) && f.area in restrita).map(f => ({
     id: f.id, titulo: f.titulo, descricao: f.descricao, icone: f.icone, cor: f.cor, area: f.area, secao: f.secao || 'Formulários', ativo: f.ativo,
     destaque: paraMim(f.destaque, false), restrito: (f.acesso || []).length > 0 || restrita[f.area], confirmacao: f.confirmacao,
@@ -2930,7 +2980,9 @@ function esquemas() {
     ] },
     paineis: { tabela: 'ws_paineis', pk: 'id', ordem: ['ordem', 'titulo'], nome: 'Painéis', chave: 'titulo', campos: [
       { id: 'titulo', rot: 'Título', tipo: 'texto', obrig: true },
-      { id: 'planilha', rot: 'Link da planilha', tipo: 'url', obrig: true },
+      { id: 'planilha', rot: 'Link do Google (planilha, Looker Studio, documento, apresentação ou arquivo do Drive)', tipo: 'url', obrig: true },
+      { id: 'incorporado', rot: 'Mostrar a página do Google como ela é (incorporada)', tipo: 'simnao', padrao: 'NÃO',
+        dica: 'Desligado: o portal lê a planilha e mostra uma tabela com busca. Ligado: mostra a própria página do Google (gráficos, formatação). Looker Studio, documentos, apresentações e arquivos do Drive sempre aparecem incorporados.' },
       { id: 'abas', rot: 'Abas da planilha (separadas por vírgula; vazio = primeira aba)', tipo: 'texto' },
       { id: 'intervalo', rot: 'Intervalo (opcional, ex.: A1:F200)', tipo: 'texto' },
       { id: 'area', rot: 'Área', tipo: 'lista', opcoes: areas, obrig: true, area: true },
@@ -3180,6 +3232,10 @@ const API = {
       }
     }
     if (t === 'paineis' && row.areas) row.areas = row.areas.filter(a => a !== row.area);
+    if (t === 'paineis') {
+      if (!/^https:\/\/(docs|drive|lookerstudio|datastudio)\.google\.com\//i.test(row.planilha)) throw new Error('Use um link do Google: Planilhas, Looker Studio (Data Studio), Documentos, Apresentações ou Drive.');
+      if (!/\/spreadsheets\/d\/(?!e\/)/.test(row.planilha)) row.incorporado = true;
+    }
     if (linha) {
       const pk = LINHAS[t] && LINHAS[t][linha];
       if (pk == null) throw new Error('Recarregue a lista e tente de novo.');
