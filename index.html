@@ -154,6 +154,11 @@
   .t-documento  .ic { background: var(--c-e6effc); color: #2a5fbf; }
   .t-agenda     .ic { background: var(--c-e2f4f3); color: #157a74; }
   .t-arquivo    .ic, .t-link .ic, .t-apresentacao .ic { background: var(--c-eeeae6); color: #5b524c; }
+  /* ícones sem o quadrado colorido em volta: só o desenho, na cor do tipo */
+  .ic.ic-livre, [class*="t-"] .ic.ic-livre { background: transparent !important; box-shadow: none !important; }
+  .cartao .ic.ic-livre { width: 30px; height: 30px; margin-top: 1px; }
+  .cartao .ic.ic-livre svg { width: 26px; height: 26px; }
+  [data-tema="escuro"] .ic.ic-livre { filter: brightness(1.55) saturate(1.1); }
 
   .areas { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
   .area { padding: 18px; }
@@ -285,7 +290,7 @@
                        display: inline-flex; gap: 8px; align-items: center; font-weight: 600; font-size: 14px; }
   .wg-paineis button.ativo { background: var(--cor); border-color: var(--cor); color: #fff; }
   .ic.mini { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; }
-  .wg-paineis button.ativo .ic.mini { background: rgba(255,255,255,.2) !important; color: #fff !important; }
+  .wg-paineis button.ativo .ic.mini { background: transparent !important; color: #fff !important; filter: none !important; }
   .wg-topo { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
   .wg-topo .ver-mais { display: inline-flex; gap: 5px; align-items: center; }
   .wg-corpo { max-height: 460px; overflow-y: auto; margin-top: 6px; padding-right: 2px; }
@@ -1291,7 +1296,7 @@ function visual(l) {
   const id = (l.icone && ICONE_POR_ID[l.icone]) ? l.icone : ICONE_DO_TIPO[l.tipo] || 'link';
   return { id: id, cor: CORES[(ICONE_POR_ID[id] || [0, 0, 'cinza'])[2]] };
 }
-const icBox = (l, s = 22, cls = 'ic') => { const v = visual(l); return `<div class="${cls}" style="background:${v.cor[0]};color:${v.cor[1]}">${ic(v.id, s)}</div>`; };
+const icBox = (l, s = 22, cls = 'ic') => { const v = visual(l); return `<div class="${cls} ic-livre" style="color:${v.cor[1]}">${ic(v.id, s)}</div>`; };
 const ic = (n, s = 22) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n] || P.link}</svg>`;
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -2137,13 +2142,13 @@ function telaAdmin() {
     <div class="adm-lista">${mostrar.map(i => {
       const inativo = i.ativo === 'NÃO';
       const vis = t === 'links' ? icBox({ icone: i.icone, tipo: tipoDe(i.url) }, 20) : t === 'paineis' ? icBox({ icone: i.icone, tipo: 'painel' }, 20)
-        : t === 'formularios' ? `<div class="ic" style="background:${tinta(i.cor || '#00906d', .14)};color:${i.cor || '#00906d'}">${ic(i.icone || 'formulario', 20)}</div>`
-        : t === 'calendarios' ? `<div class="ic" style="background:${tinta(i.cor || '#00906d', .14)};color:${i.cor || '#00906d'}">${ic(i.icone || 'agenda', 20)}</div>`
+        : t === 'formularios' ? `<div class="ic ic-livre" style="color:${i.cor || '#00906d'}">${ic(i.icone || 'formulario', 20)}</div>`
+        : t === 'calendarios' ? `<div class="ic ic-livre" style="color:${i.cor || '#00906d'}">${ic(i.icone || 'agenda', 20)}</div>`
         : t === 'usuarios' ? `<div class="ic av-perfil" style="background:${tinta(PERFIL_INFO[perfilDoItem(i)].cor, .14)};color:${PERFIL_INFO[perfilDoItem(i)].cor}">${esc(String(i.nome || i.email || '?').split(/[\s.@]+/).filter(Boolean).slice(0, 2).map(x => x[0]).join('').toUpperCase())}</div>`
-        : t === 'areas' ? `<div class="ic" style="background:var(--cor-clara);color:var(--cor-escura)">${ic(i.icone || 'pasta', 20)}</div>`
+        : t === 'areas' ? `<div class="ic ic-livre" style="color:var(--cor)">${ic(i.icone || 'pasta', 20)}</div>`
         : t === 'paulinho' ? `<div class="ic pl-ic-adm"><img src="${PAULINHO_ROSTO}" alt=""></div>`
-        : t === 'eventos' && calPorId(i.calendario) ? `<div class="ic" style="background:${tinta(calPorId(i.calendario).cor, .14)};color:${calPorId(i.calendario).cor}">${ic(calPorId(i.calendario).icone || 'agenda', 20)}</div>`
-        : `<div class="ic" style="background:var(--c-f2eee9);color:var(--suave)">${ic(ICONE_TAB[t], 20)}</div>`;
+        : t === 'eventos' && calPorId(i.calendario) ? `<div class="ic ic-livre" style="color:${calPorId(i.calendario).cor}">${ic(calPorId(i.calendario).icone || 'agenda', 20)}</div>`
+        : `<div class="ic ic-livre" style="color:var(--suave)">${ic(ICONE_TAB[t], 20)}</div>`;
       const selo = t === 'usuarios' ? ` <span class="selo-perfil" style="--c:${PERFIL_INFO[perfilDoItem(i)].cor}">${esc(perfilDoItem(i))}</span>` : '';
       return `<div class="adm-item ${inativo ? 'inativo' : ''}">${vis}
         <div class="adm-txt" onclick="abrirForm('${t}', ${i._linha})"><b>${esc(i[esq.chave])}${selo}</b>
@@ -2273,9 +2278,9 @@ function htmlForm() {
       case 'icone': {
         const vis = visual({ icone: v[c.id], tipo: FORM.t === 'paineis' ? 'painel' : tipoDe(v.url) });
         ctl = `<button type="button" class="ic-escolha" onclick="FORM.iconesAbertos=!FORM.iconesAbertos; redesenharForm()">
-          <span class="ic" style="background:${vis.cor[0]};color:${vis.cor[1]}">${ic(vis.id, 22)}</span>${v[c.id] ? esc(ICONE_POR_ID[v[c.id]][1]) : 'Automático (pelo tipo do link)'} <small>trocar</small></button>
-          ${FORM.iconesAbertos ? `<div class="ic-grade"><button type="button" class="${!v[c.id] ? 'sel' : ''}" onclick="escolherIcone('')"><span class="ic" style="background:var(--c-f2eee9);color:var(--suave)">${ic('link', 20)}</span>Automático</button>${
-            ICONES.map(i => `<button type="button" class="${v[c.id] === i[0] ? 'sel' : ''}" onclick="escolherIcone('${i[0]}')"><span class="ic" style="background:${CORES[i[2]][0]};color:${CORES[i[2]][1]}">${ic(i[0], 20)}</span>${esc(i[1])}</button>`).join('')}</div>` : ''}`; break;
+          <span class="ic ic-livre" style="color:${vis.cor[1]}">${ic(vis.id, 22)}</span>${v[c.id] ? esc(ICONE_POR_ID[v[c.id]][1]) : 'Automático (pelo tipo do link)'} <small>trocar</small></button>
+          ${FORM.iconesAbertos ? `<div class="ic-grade"><button type="button" class="${!v[c.id] ? 'sel' : ''}" onclick="escolherIcone('')"><span class="ic ic-livre" style="color:var(--suave)">${ic('link', 20)}</span>Automático</button>${
+            ICONES.map(i => `<button type="button" class="${v[c.id] === i[0] ? 'sel' : ''}" onclick="escolherIcone('${i[0]}')"><span class="ic ic-livre" style="color:${CORES[i[2]][1]}">${ic(i[0], 20)}</span>${esc(i[1])}</button>`).join('')}</div>` : ''}`; break;
       }
       default: { const sug = c.sugestoes === 'paulinho' ? ((ADM.listas.paulinho || {}).itens || []).map(i => i.categoria).filter((x, i, a) => x && a.indexOf(x) === i) : c.sugestoes ? D.admin.secoes : null;
         ctl = `<input class="entrada" value="${val}" ${sug ? 'list="lsSec"' : ''} ${on}>${sug ? `<datalist id="lsSec">${sug.map(s => `<option value="${esc(s)}">`).join('')}</datalist>` : ''}`; }
