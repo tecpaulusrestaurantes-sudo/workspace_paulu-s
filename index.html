@@ -1341,11 +1341,12 @@ const COR_TIPO = { formulario: ['#efe9fb', '#6b3fc9'], planilha: ['#e5f4ea', '#1
                    documento: ['#e6effc', '#2a5fbf'], agenda: ['#e2f4f3', '#157a74'] };
 let areaPorId, linkPorUrl;
 function prepararDados() {
-  D.links = D.paineis.flatMap(p => [p.area].concat(p.areas || []).map((a, i) => ({ area: a, secao: 'Painéis', titulo: p.titulo, descricao: p.descricao, url: 'painel:' + p.id,
-    tipo: 'painel', icone: p.icone, destaque: i ? '' : p.destaque, restrito: p.restrito, extra: i > 0 })))
+  D.links = D.paineis.flatMap(p => [p.area].concat(p.areas || []).map((a, i) => ({ area: a, secao: (i ? '' : p.secao) || 'Painéis', titulo: p.titulo, descricao: p.descricao, url: 'painel:' + p.id,
+    tipo: 'painel', icone: p.icone, destaque: i ? '' : p.destaque, restrito: p.restrito, extra: i > 0, ordem: p.ordem || 0 })))
     .concat((D.formularios || []).filter(f => f.ativo).map(f => ({ area: f.area, secao: f.secao, titulo: f.titulo, descricao: f.descricao,
       url: 'form:' + f.id, tipo: 'form', icone: f.icone, destaque: f.destaque, restrito: f.restrito })))
-    .concat(D.links.filter(l => l.tipo !== 'painel' && l.tipo !== 'form'));
+    .concat(D.links.filter(l => l.tipo !== 'painel' && l.tipo !== 'form'))
+    .map((l, i) => [l, i]).sort((x, y) => (x[0].ordem || 0) - (y[0].ordem || 0) || x[1] - y[1]).map(x => x[0]);   // a ordem do cadastro decide a ordem das seções
   areaPorId = Object.fromEntries(D.areas.map(a => [a.id, a]));
   linkPorUrl = Object.fromEntries(D.links.slice().reverse().map(l => [l.url, l]));
 }
@@ -3285,10 +3286,10 @@ function montarD(b) {
   const restrita = {};
   const areas = b.areas.map(a => { restrita[a.id] = (a.acesso || []).length > 0; return { id: a.id, nome: a.nome, descricao: a.descricao, icone: a.icone, restrita: restrita[a.id] }; });
   const links = b.links.filter(l => l.ativo && l.url && l.area in restrita).map(l => ({
-    area: l.area, secao: l.secao, titulo: l.titulo, descricao: l.descricao, url: l.url, tipo: tipoDoLinkB(l.url), icone: l.icone,
+    area: l.area, secao: l.secao, titulo: l.titulo, descricao: l.descricao, url: l.url, tipo: tipoDoLinkB(l.url), icone: l.icone, ordem: l.ordem || 0,
     destaque: paraMim(l.destaque, false), restrito: (l.acesso || []).length > 0 || restrita[l.area] }));
   const paineis = b.paineis.filter(p => p.ativo && p.area in restrita).map(p => ({
-    id: p.id, area: p.area, areas: (p.areas || []).filter(a => a !== p.area && a in restrita), naArea: !!p.na_area, titulo: p.titulo, descricao: p.descricao, icone: p.icone, editavel: p.editavel, inicio: p.inicio,
+    id: p.id, secao: p.secao || '', ordem: p.ordem || 0, area: p.area, areas: (p.areas || []).filter(a => a !== p.area && a in restrita), naArea: !!p.na_area, titulo: p.titulo, descricao: p.descricao, icone: p.icone, editavel: p.editavel, inicio: p.inicio,
     destaque: paraMim(p.destaque, false), restrito: (p.acesso || []).length > 0 || restrita[p.area], planilha: total ? p.planilha : '',
     embed: incorporarB(p) ? urlIncorporada(p.planilha) : '', origem: incorporarB(p) ? p.planilha : '', tipoGoogle: incorporarB(p) ? tipoGoogleB(p.planilha) : 'Planilha' }));
   const formularios = b.forms.filter(f => (f.ativo || total) && f.area in restrita).map(f => ({
@@ -3374,6 +3375,7 @@ function esquemas() {
       { id: 'abas', rot: 'Abas da planilha (separadas por vírgula; vazio = primeira aba)', tipo: 'texto' },
       { id: 'intervalo', rot: 'Intervalo (opcional, ex.: A1:F200)', tipo: 'texto' },
       { id: 'area', rot: 'Área', tipo: 'lista', opcoes: areas, obrig: true, area: true },
+      { id: 'secao', rot: 'Seção dentro da área (vazio = "Painéis")', tipo: 'texto', sugestoes: true },
       { id: 'icone', rot: 'Ícone', tipo: 'icone' },
       { id: 'descricao', rot: 'Descrição curta', tipo: 'longo' },
       { id: 'areas', rot: 'Também aparece nas áreas', tipo: 'areas', opcoes: areas, dica: 'Opcional. O painel continua na área principal acima e ganha um atalho nas áreas marcadas aqui.' },
