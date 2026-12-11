@@ -999,6 +999,40 @@
   .pn-embed-dica { display: flex; gap: 6px; align-items: center; color: var(--suave); font-size: 12.5px; margin: 8px 2px 0; }
   @media (max-width: 760px) { .pn-embed iframe { height: 440px; } .pn-embed.grande iframe { height: calc(100dvh - 230px); } }
 
+
+  /* ===== Avisos com confirmação ===== */
+  .faixa-ciencia { display: flex; align-items: center; gap: 12px; padding: 12px 16px; margin: 0 0 16px; border-radius: 14px; cursor: pointer;
+                   background: var(--ambar-claro); color: var(--ambar); border: 1px solid color-mix(in srgb, var(--ambar) 30%, transparent); }
+  .faixa-ciencia span { flex: 1; color: var(--texto); font-size: 14px; } .faixa-ciencia b { display: block; color: var(--ambar); }
+  .aviso.pendente { background: var(--ambar-claro); border: 1px solid color-mix(in srgb, var(--ambar) 30%, transparent); border-radius: 12px; padding: 12px; margin: 0 -4px; }
+  .aviso.pendente + .aviso, .aviso + .aviso.pendente { margin-top: 12px; }
+  .av-imp { color: var(--ambar); font-weight: 700; text-transform: uppercase; font-size: 10.5px; letter-spacing: .5px; }
+  .av-bt { margin-top: 10px; }
+  .av-ok { display: inline-flex; gap: 5px; align-items: center; margin-top: 6px; font-size: 12.5px; color: var(--cor); font-weight: 600; }
+  .cf-barra { height: 8px; border-radius: 99px; background: var(--c-f2eee9); overflow: hidden; } .cf-barra div { height: 100%; background: var(--cor); border-radius: 99px; }
+  .cf-tit { font-size: 13px; text-transform: uppercase; letter-spacing: .5px; color: var(--suave); margin: 16px 0 8px; }
+  .cf-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+  .cf-lista li { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--borda); border-radius: 10px; }
+  .cf-lista .av { width: 30px; height: 30px; border-radius: 50%; background: var(--bege); color: var(--marrom); display: grid; place-items: center; font-weight: 700; font-size: 12px; flex: none; }
+  .cf-nm { flex: 1; min-width: 0; font-weight: 600; font-size: 14px; } .cf-nm small { display: block; font-weight: 400; color: var(--suave); font-size: 12px; }
+  .cf-dt { display: inline-flex; gap: 4px; align-items: center; color: var(--cor); font-size: 12.5px; font-weight: 600; }
+  .cf-falta { font-size: 12px; font-weight: 700; color: var(--ambar); background: var(--ambar-claro); padding: 2px 9px; border-radius: 99px; }
+  .cf-copiar { color: var(--cor); font-weight: 600; cursor: pointer; display: inline-flex; gap: 4px; align-items: center; }
+  /* ===== Histórico ===== */
+  .h-filtros { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; } .h-filtros select { width: auto; min-width: 200px; }
+  .h-dia { font-size: 12.5px; font-weight: 700; color: var(--suave); text-transform: uppercase; letter-spacing: .4px; margin: 18px 0 8px; }
+  .h-item { display: flex; gap: 12px; align-items: flex-start; background: var(--cartao); border: 1px solid var(--borda); border-radius: 12px; padding: 10px 14px; margin-bottom: 6px; }
+  .h-ic { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; flex: none; margin-top: 1px; }
+  .h-novo .h-ic { background: var(--cor-clara); color: var(--cor); } .h-edit .h-ic { background: var(--azul-claro); color: var(--azul); } .h-del .h-ic { background: var(--vermelho-claro); color: var(--vermelho); }
+  .h-txt { flex: 1; min-width: 0; cursor: pointer; font-size: 14px; } .h-txt small { color: var(--suave); font-size: 12.5px; }
+  .h-txt .tag { margin: 0 2px; }
+  .h-det { margin-top: 8px; display: grid; gap: 4px; border-top: 1px dashed var(--borda); padding-top: 8px; }
+  .h-campo { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; font-size: 13px; }
+  .h-campo > span:first-child { color: var(--suave); min-width: 150px; font-weight: 600; }
+  .h-antes { color: var(--vermelho); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--vermelho) 50%, transparent); overflow-wrap: anywhere; }
+  .h-depois { color: var(--texto); overflow-wrap: anywhere; }
+  @media (max-width: 760px) { .h-filtros select { flex: 1; min-width: 0; } .h-campo > span:first-child { min-width: 0; width: 100%; } }
+
   /* ===== Paulinho ===== */
   .lat-menu .item-paulinho img { width: 24px; height: 24px; border-radius: 50%; background: var(--bege); object-fit: cover; object-position: top; margin: -2px -2px; flex: none; }
   .tag-ia { margin-left: auto; font-size: 10px; font-weight: 700; letter-spacing: .4px; background: var(--cor-clara); color: var(--cor-escura); border-radius: 6px; padding: 2px 6px; }
@@ -1452,10 +1486,13 @@ function telaInicio() {
   const hojeItens = itensEntre(HOJE, HOJE)[kHoje] || [];
   const nAniv = hojeItens.filter(i => i.tipo === 'aniv').length, nEv = hojeItens.length - nAniv;
 
-  const MAX_AVISOS = 3, verTodos = window._todosAvisos;
+  const pendentes = D.avisos.filter(a => a.ciencia && !a.lidoEm);
+  const MAX_AVISOS = Math.max(3, pendentes.length), verTodos = window._todosAvisos;
   const avisos = D.avisos.length ? `<div class="bloco"><h3>${ic('megafone', 18)} Avisos ${D.avisos.length > 1 ? `<small class="qtd-av">${D.avisos.length}</small>` : ''}</h3>${(verTodos ? D.avisos : D.avisos.slice(0, MAX_AVISOS)).map(a => `
-      <div class="aviso">${a.data ? `<div class="dt">${esc(a.data)}</div>` : ''}<b>${esc(a.titulo)}</b>
-      ${a.texto ? `<p>${esc(a.texto)}</p>` : ''}</div>`).join('')}
+      <div class="aviso ${a.ciencia && !a.lidoEm ? 'pendente' : ''}">${a.data || a.ciencia ? `<div class="dt">${esc(a.data)}${a.ciencia && !a.lidoEm ? ' · <span class="av-imp">Importante</span>' : ''}</div>` : ''}<b>${esc(a.titulo)}</b>
+      ${a.texto ? `<p>${esc(a.texto)}</p>` : ''}
+      ${a.ciencia ? (a.lidoEm ? `<div class="av-ok">${ic('check', 14)} Você confirmou a leitura em ${new Date(a.lidoEm).toLocaleDateString('pt-BR')}</div>`
+        : `<button class="botao pq av-bt" onclick="confirmarAviso('${a.id}', this)">${ic('check', 15)} Li e estou ciente</button>`) : ''}</div>`).join('')}
       ${D.avisos.length > MAX_AVISOS ? `<span class="ver-mais" onclick="window._todosAvisos=!window._todosAvisos; desenhar(false)">${verTodos ? 'Mostrar menos' : 'Ver todos os ' + D.avisos.length + ' avisos'}</span>` : ''}</div>` : '';
 
   const meus = favs.length
@@ -1465,6 +1502,8 @@ function telaInicio() {
   const blocoMeus = `<h2 class="titulo-sec"><span style="display:flex;gap:8px;align-items:center">${ic('estrela', 18)} Meus atalhos</span>${favs.length ? `<a onclick="ir('atalhos')">Organizar</a>` : ''}</h2>${meus}`;
 
   return `
+    ${pendentes.length ? `<div class="faixa-ciencia" onclick="document.querySelector('.aviso.pendente').scrollIntoView({ behavior: 'smooth', block: 'center' })">${ic('megafone', 18)}
+      <span><b>${pendentes.length === 1 ? 'Você tem 1 aviso importante para confirmar' : 'Você tem ' + pendentes.length + ' avisos importantes para confirmar'}</b> Leia e toque em “Li e estou ciente”.</span>${ic('direita', 16)}</div>` : ''}
     <div class="heroi">
       <img class="marcadagua" src="${ICONE}" alt="">
       <div><h1>${saud}${D.usuario.nome ? ', ' + esc(D.usuario.nome) : ''}!</h1>
@@ -2081,7 +2120,7 @@ async function salvarCelulaPn(td) {
 
 /* ================= ADMINISTRAÇÃO ================= */
 const ADM = { tabela: 'links', listas: {}, busca: '' };
-const ICONE_TAB = { areas: 'pasta', paulinho: 'chat', links: 'link', paineis: 'painel', formularios: 'formulario', avisos: 'megafone', eventos: 'agenda', calendarios: 'grade', usuarios: 'pessoas', grupos: 'cadeado', aniversariantes: 'bolo' };
+const ICONE_TAB = { historico: 'relogio', areas: 'pasta', paulinho: 'chat', links: 'link', paineis: 'painel', formularios: 'formulario', avisos: 'megafone', eventos: 'agenda', calendarios: 'grade', usuarios: 'pessoas', grupos: 'cadeado', aniversariantes: 'bolo' };
 const PERFIL_INFO = {
   'Super Admin': { cor: '#00694f', icone: 'escudo', txt: 'Acesso total e configura quem entra e o que cada um vê.' },
   'Admin': { cor: '#2f6fb3', icone: 'engrenagem', txt: 'Acesso total: vê todas as áreas e edita o conteúdo do portal.' },
@@ -2093,7 +2132,7 @@ const RESUMO = {
   links: i => [(D.areas.find(a => a.nome === i.area) || {}).nome || i.area, i.secao, i.destaque ? 'Mais usados' : ''],
   paineis: i => [i.area + (i.areas ? ' + ' + i.areas : ''), i.abas || 'primeira aba', i.inicio === 'SIM' ? 'Aberto no Início' : '', i.na_area === 'SIM' ? 'Aberto na área' : '', i.editavel === 'SIM' ? 'Editável' : ''],
   areas: i => [i.descricao, (D.links.filter(l => l.area === i.id).length) + ' itens', i.acesso ? '' : 'aberta a todos'],
-  avisos: i => [dataBr(i.data), i.ate ? 'até ' + dataBr(i.ate) : ''],
+  avisos: i => [dataBr(i.data), i.ate ? 'até ' + dataBr(i.ate) : '', i.exige_ciencia === 'SIM' ? 'Pede confirmação de leitura' : '', i.unidades ? 'só ' + i.unidades : ''],
   eventos: i => [(calPorId(i.calendario) || {}).nome || i.calendario, dataBr(i.inicio) + (i.fim && i.fim !== i.inicio ? ' a ' + dataBr(i.fim) : ''), i.hora, i.responsavel],
   calendarios: i => [i.descricao, i.painel ? 'com planilha original' : '', i.google ? 'Google Agenda' : ''],
   formularios: i => [i.ativo === 'SIM' ? 'Publicado' : 'Rascunho', i.area, i.planilha ? 'grava na planilha indicada' : 'grava em aba do portal', i.origem ? 'importado do Google Forms' : ''],
@@ -2117,15 +2156,16 @@ function telaAdmin() {
   if (!D.admin) return `<div class="vazio">Área só para administradores.</div>`;
   const tabs = Object.keys(D.admin.tabelas);
   const t = ADM.tabela, esq = D.admin.tabelas[t];
-  if (!ADM.listas[t]) carregarLista(t);
+  if (!esq.especial && !ADM.listas[t]) carregarLista(t);
   const lista = ADM.listas[t] || { carregando: true };
   const cab = `<h1>Administração</h1><p class="sub">O que você muda aqui aparece no portal na hora. Não precisa mexer no código nem na planilha.</p>
-    <div class="adm-tabs">${tabs.map(k => `${k === 'usuarios' ? '<span class="adm-sep" title="Só Super Admin"></span>' : ''}<button class="${k === t ? 'ativo' : ''} ${k === 'usuarios' || k === 'grupos' ? 'so-super' : ''}" onclick="ADM.tabela='${k}'; ADM.busca=''; desenhar(false)">
+    <div class="adm-tabs">${tabs.map(k => `${k === 'usuarios' ? '<span class="adm-sep" title="Só Super Admin"></span>' : ''}<button class="${k === t ? 'ativo' : ''} ${k === 'usuarios' || k === 'grupos' || k === 'historico' ? 'so-super' : ''}" onclick="ADM.tabela='${k}'; ADM.busca=''; desenhar(false)">
       ${ic(ICONE_TAB[k], 17)} ${esc(D.admin.tabelas[k].nome)}</button>`).join('')}</div>
     <div class="adm-barra"><label class="pn-busca">${ic('busca', 16)}<input id="admQ" placeholder="Procurar em ${esc(esq.nome.toLowerCase())}..." value="${esc(ADM.busca)}"
       oninput="ADM.busca=this.value; clearTimeout(window._ad); window._ad=setTimeout(()=>{desenhar(false); const i=document.getElementById('admQ'); i.focus(); i.setSelectionRange(i.value.length,i.value.length);},150)"></label>
       <div style="display:flex;gap:8px">${t === 'formularios' ? `<button class="botao sec" onclick="abrirImportar()">${ic('formulario', 17)} Importar do Google Forms</button>` : ''}
-      <button class="botao" onclick="abrirForm('${t}', null)">${ic('mais', 18)} Novo</button></div></div>`;
+      ${esq.especial ? `<button class="botao sec" onclick="carregarHistorico(true)">${ic('atualizar', 16)} Atualizar</button>` : `<button class="botao" onclick="abrirForm('${t}', null)">${ic('mais', 18)} Novo</button>`}</div></div>`;
+  if (t === 'historico') return cab + telaHistorico();
   if (lista.carregando) return cab + `<div class="carregando"><div class="giro"></div>Carregando...</div>`;
   if (lista.erro) return cab + `<div class="erro">${esc(lista.erro)}</div>`;
   const termos = norm(ADM.busca).split(/\s+/).filter(Boolean);
@@ -2153,6 +2193,7 @@ function telaAdmin() {
       return `<div class="adm-item ${inativo ? 'inativo' : ''}">${vis}
         <div class="adm-txt" onclick="abrirForm('${t}', ${i._linha})"><b>${esc(i[esq.chave])}${selo}</b>
           <small>${RESUMO[t](i).filter(Boolean).map(esc).join(' · ')}${inativo ? ' · <span class="tag">Inativo</span>' : ''}${i.acesso ? ` · <span class="tag lock">${ic('cadeado', 11)}${esc(i.acesso)}</span>` : ''}</small></div>
+        ${t === 'avisos' && i.exige_ciencia === 'SIM' ? `<button class="botao sec pq" onclick="abrirConfirmacoes('${i.id}', this.dataset.t)" data-t="${esc(i.titulo)}">${ic('check', 15)} Confirmações</button>` : ''}
         ${t === 'formularios' ? `<button class="botao sec pq" onclick="ir('formedit:${i.id}')">${ic('lista', 15)} Perguntas</button>
           <button class="redondo" title="Ver" onclick="ir('form:${i.id}')">${ic('externo', 15)}</button>` : ''}
         <button class="redondo" title="Editar" onclick="abrirForm('${t}', ${i._linha})">${ic('editar', 16)}</button>
@@ -2863,6 +2904,103 @@ async function salvarPerfilPf() {
   } catch (e) { PF.salvando = false; PF.erro = String(e); desenhar(false); window.scrollTo(0, 0); }
 }
 
+
+/* ----- avisos com "li e estou ciente" ----- */
+async function confirmarAviso(id, bt) {
+  bt.disabled = true; bt.innerHTML = 'Confirmando...';
+  try {
+    const lido = await servidor('confirmarAviso', id);
+    const a = D.avisos.find(x => x.id === id); if (a) a.lidoEm = lido;
+    toast('Leitura confirmada', 'check'); montarTopo(); desenhar(false);
+  } catch (e) { bt.disabled = false; bt.innerHTML = ic('check', 15) + ' Li e estou ciente'; toast('Não consegui confirmar: ' + e, 'alerta', 5000); }
+}
+async function abrirConfirmacoes(id, titulo) {
+  abrirModal(`<div class="modal-cab"><h2>Confirmações de leitura</h2><button class="redondo" onclick="fecharModal()" aria-label="Fechar">${ic('fechar', 18)}</button></div>
+    <div class="modal-corpo"><div class="carregando"><div class="giro"></div>Carregando...</div></div>`);
+  let lista;
+  try { lista = await servidor('cienciaAviso', id); } catch (e) { document.querySelector('.modal-corpo').innerHTML = `<div class="erro">${esc(e)}</div>`; return; }
+  const leram = lista.filter(p => p.lido_em), faltam = lista.filter(p => !p.lido_em);
+  const pct = lista.length ? Math.round(leram.length * 100 / lista.length) : 0;
+  const linha = p => `<li><span class="av">${esc(iniciaisDe(p.nome))}</span><span class="cf-nm">${esc(p.nome)}<small>${esc(p.unidade || 'sem unidade')}</small></span>
+    ${p.lido_em ? `<span class="cf-dt">${ic('check', 13)} ${new Date(p.lido_em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</span>` : '<span class="cf-falta">Falta</span>'}</li>`;
+  window._faltam = faltam.map(p => p.nome + (p.unidade ? ' (' + p.unidade + ')' : '')).join('\n');
+  document.querySelector('.modal-corpo').innerHTML = `<p class="sub" style="margin-bottom:10px"><b style="color:var(--texto)">${esc(titulo)}</b></p>
+    <div class="cf-barra"><div style="width:${pct}%"></div></div>
+    <p class="sub" style="font-size:13.5px;margin:6px 0 14px">${leram.length} de ${lista.length} confirmaram (${pct}%)${faltam.length ? ` · <a class="cf-copiar" onclick="navigator.clipboard.writeText(window._faltam).then(()=>toast('Lista copiada','check'))">${ic('copiar', 13)} Copiar quem falta</a>` : ''}</p>
+    ${faltam.length ? `<h3 class="cf-tit">Faltam confirmar · ${faltam.length}</h3><ul class="cf-lista">${faltam.map(linha).join('')}</ul>` : '<div class="ok-campo">' + ic('check', 14) + ' Todo mundo já confirmou.</div>'}
+    ${leram.length ? `<h3 class="cf-tit">Já confirmaram · ${leram.length}</h3><ul class="cf-lista">${leram.map(linha).join('')}</ul>` : ''}
+    <p class="dica-campo" style="margin-top:12px">Contam as pessoas ativas no portal${lista.length ? '' : ''} das unidades escolhidas no aviso (ou todas, se nenhuma foi escolhida).</p>`;
+}
+
+/* ----- Administração › Histórico (só Super Admin) ----- */
+const HIST = { linhas: [], fim: false, carregando: false, filtro: { tabela: '', email: '' }, aberto: {} };
+const NOME_TABELA = { ws_links: 'Atalhos', ws_paineis: 'Painéis', ws_avisos: 'Avisos', ws_eventos: 'Eventos', ws_calendarios: 'Calendários', ws_formularios: 'Formulários',
+  ws_usuarios: 'Usuários', ws_grupos: 'Grupos de acesso', ws_areas: 'Áreas', ws_aniversariantes: 'Aniversariantes', ws_paulinho: 'Paulinho', ws_config: 'Configurações do Paulinho' };
+const TAB_DA_TABELA = { ws_links: 'links', ws_paineis: 'paineis', ws_avisos: 'avisos', ws_eventos: 'eventos', ws_calendarios: 'calendarios', ws_formularios: 'formularios',
+  ws_usuarios: 'usuarios', ws_grupos: 'grupos', ws_areas: 'areas', ws_aniversariantes: 'aniversariantes', ws_paulinho: 'paulinho' };
+const CAMPOS_IGNORADOS = ['id', 'criado_em', 'atualizado_em', 'ordem_auto', 'foto_google'];
+async function carregarHistorico(reiniciar) {
+  if (HIST.carregando) return;
+  if (reiniciar) { HIST.linhas = []; HIST.fim = false; HIST.aberto = {}; }
+  HIST.carregando = true; if (reiniciar) desenhar(false);
+  try {
+    const r = await servidor('historico', HIST.linhas.length, HIST.linhas.length + 99, HIST.filtro);
+    HIST.pessoas = r.pessoas; HIST.linhas = HIST.linhas.concat(r.linhas); HIST.fim = r.linhas.length < 100; HIST.erro = '';
+  } catch (e) { HIST.erro = String(e); }
+  HIST.carregando = false; HIST.pronto = true;
+  if (rota === 'admin' && ADM.tabela === 'historico') desenhar(false);
+}
+function rotuloCampo(tabela, campo) {
+  const t = TAB_DA_TABELA[tabela], esq = t && D.admin.tabelas[t];
+  const c = esq && esq.campos.find(x => (x.db || x.id) === campo);
+  return c ? c.rot.replace(/\s*\(.*\)\s*$/, '') : ({ foto: 'Foto', cargo: 'Cargo', tema: 'Aparência', aniv_dia: 'Dia do aniversário', aniv_mes: 'Mês do aniversário', campos: 'Perguntas do formulário', valor: 'Texto' }[campo] || campo);
+}
+function valorHist(campo, v) {
+  if (v == null || v === '') return '<i>vazio</i>';
+  if (campo === 'foto') return /^data:/.test(v) ? 'foto enviada' : v === 'nenhuma' ? 'sem foto' : 'foto do Google';
+  if (typeof v === 'boolean') return v ? 'Sim' : 'Não';
+  if (Array.isArray(v)) return v.length ? esc(v.map(x => typeof x === 'object' ? (x.pergunta || JSON.stringify(x)) : x).join(', ')).slice(0, 300) : '<i>nenhum</i>';
+  if (typeof v === 'object') return esc(JSON.stringify(v)).slice(0, 300);
+  const t = String(v); return esc(t.length > 220 ? t.slice(0, 220) + '…' : t);
+}
+function mudancasHist(l) {
+  const a = l.antes || {}, d = l.depois || {};
+  return Object.keys(Object.assign({}, a, d)).filter(k => CAMPOS_IGNORADOS.indexOf(k) < 0 && JSON.stringify(a[k]) !== JSON.stringify(d[k]));
+}
+function telaHistorico() {
+  if (!HIST.pronto && !HIST.carregando) carregarHistorico(true);
+  const nomes = {}; (HIST.pessoas || []).forEach(p => { nomes[p.email] = p.nome || p.email; });
+  const quem = e => e ? esc(nomes[e] || e) : 'Sistema (SQL)';
+  const termos = norm(ADM.busca).split(/\s+/).filter(Boolean);
+  const itens = HIST.linhas.map(l => {
+    const reg = l.depois || l.antes || {}, nomeItem = reg.titulo || reg.nome || reg.pergunta || reg.email || reg.chave || reg.id || '';
+    return Object.assign({}, l, { nomeItem: String(nomeItem), muda: mudancasHist(l) });
+  }).filter(l => l.acao !== 'update' || l.muda.length).filter(l => !termos.length || termos.every(t => norm([l.nomeItem, nomes[l.email], l.email, NOME_TABELA[l.tabela]].join(' ')).includes(t)));
+  const ACAO = { insert: ['criou', 'mais', 'h-novo'], update: ['alterou', 'editar', 'h-edit'], delete: ['excluiu', 'lixo', 'h-del'] };
+  const tabelas = Object.keys(NOME_TABELA);
+  const filtros = `<div class="h-filtros"><select class="entrada" onchange="HIST.filtro.tabela=this.value; carregarHistorico(true)"><option value="">Tudo</option>${tabelas.map(t => `<option value="${t}" ${HIST.filtro.tabela === t ? 'selected' : ''}>${NOME_TABELA[t]}</option>`).join('')}</select>
+    <select class="entrada" onchange="HIST.filtro.email=this.value; carregarHistorico(true)"><option value="">Todas as pessoas</option><option value="-" ${HIST.filtro.email === '-' ? 'selected' : ''}>Sistema (SQL)</option>${(HIST.pessoas || []).slice().sort((x, y) => String(x.nome || x.email).localeCompare(String(y.nome || y.email))).map(p => `<option value="${esc(p.email)}" ${HIST.filtro.email === p.email ? 'selected' : ''}>${esc(p.nome || p.email)}</option>`).join('')}</select></div>`;
+  if (HIST.erro) return filtros + `<div class="erro">${esc(HIST.erro)}</div>`;
+  if (!HIST.pronto || (HIST.carregando && !HIST.linhas.length)) return filtros + `<div class="carregando"><div class="giro"></div>Carregando o histórico...</div>`;
+  let dia = '';
+  return filtros + `<p class="sub" style="font-size:13px;margin:10px 0">Tudo o que foi criado, alterado ou excluído pela Administração e pelos perfis. Só Super Admin vê esta tela.</p>
+    <div class="h-lista">${itens.map(l => {
+      const dt = new Date(l.quando), d = dt.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' });
+      const cab = d !== dia ? `<div class="h-dia">${esc(maiuscula(d))}</div>` : ''; dia = d;
+      const [verbo, icone, cls] = ACAO[l.acao] || ['mexeu em', 'editar', 'h-edit'];
+      const proprio = l.tabela === 'ws_usuarios' && l.email && (l.depois || l.antes || {}).email === l.email && l.acao === 'update';
+      const det = l.acao === 'update' ? l.muda.map(k => `<div class="h-campo"><span>${esc(rotuloCampo(l.tabela, k))}</span><span class="h-antes">${valorHist(k, (l.antes || {})[k])}</span>${ic('direita', 12)}<span class="h-depois">${valorHist(k, (l.depois || {})[k])}</span></div>`).join('')
+        : Object.keys(l.depois || l.antes || {}).filter(k => CAMPOS_IGNORADOS.indexOf(k) < 0 && (l.depois || l.antes)[k] !== '' && (l.depois || l.antes)[k] != null && !(Array.isArray((l.depois || l.antes)[k]) && !(l.depois || l.antes)[k].length))
+            .slice(0, 12).map(k => `<div class="h-campo"><span>${esc(rotuloCampo(l.tabela, k))}</span><span class="h-depois">${valorHist(k, (l.depois || l.antes)[k])}</span></div>`).join('');
+      const aberto = HIST.aberto[l.id];
+      return cab + `<div class="h-item ${cls}"><span class="h-ic">${ic(icone, 15)}</span><div class="h-txt" onclick="HIST.aberto[${l.id}]=!HIST.aberto[${l.id}]; desenhar(false)">
+          <div><b>${quem(l.email)}</b> ${proprio ? 'alterou o próprio perfil' : `${verbo} <span class="tag">${esc(NOME_TABELA[l.tabela] || l.tabela)}</span> <b>${esc(l.nomeItem.slice(0, 80))}</b>`}</div>
+          <small>${dt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}${l.acao === 'update' ? ' · ' + plural(l.muda.length, 'campo', 'campos') : ''} · ${aberto ? 'esconder detalhes' : 'ver detalhes'}</small>
+          ${aberto ? `<div class="h-det">${det || '<i>sem detalhes</i>'}</div>` : ''}</div></div>`;
+    }).join('') || '<div class="vazio">Nada encontrado com esses filtros.</div>'}</div>
+    ${HIST.fim ? '' : `<div style="text-align:center;margin:16px 0"><button class="botao sec" ${HIST.carregando ? 'disabled' : ''} onclick="carregarHistorico(false)">${HIST.carregando ? 'Carregando...' : 'Carregar mais antigos'}</button></div>`}`;
+}
+
 /* ================= NAVEGAÇÃO ================= */
 let rota = '';
 const ANIMAR_NAO = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -3111,7 +3249,7 @@ async function carregarBruto() {
   const desde = isoDia(new Date(hoje.getTime() - JANELA.antes * 864e5)), ate = isoDia(new Date(hoje.getTime() + JANELA.depois * 864e5));
   const perfil = await q(sb.rpc('ws_perfil'));
   if (!perfil) return { semAcesso: true, email: email };
-  const [eu, areas, links, paineis, forms, cals, eventos, avisos, aniv, prefs, config, anivEquipe] = await Promise.all([
+  const [eu, areas, links, paineis, forms, cals, eventos, avisos, aniv, prefs, config, anivEquipe, leituras] = await Promise.all([
     q(sb.from('ws_usuarios').select('*').eq('email', email).maybeSingle()),
     q(sb.from('ws_areas').select('*').order('ordem')),
     todas(() => sb.from('ws_links').select('*').order('ordem').order('titulo')),
@@ -3124,12 +3262,13 @@ async function carregarBruto() {
     q(sb.from('ws_preferencias').select('*').eq('email', email).maybeSingle()),
     q(sb.from('ws_config').select('chave,valor')).catch(() => []),   // antes de rodar o SQL do Paulinho a tabela não existe
     q(sb.rpc('ws_aniversarios_equipe')).catch(() => []),             // aniversários cadastrados no próprio perfil
+    q(sb.from('ws_avisos_leitura').select('aviso,lido_em').eq('email', email)).catch(() => []),   // "li e estou ciente"
   ]);
   const total = perfil === 'super' || perfil === 'admin';
   const grupos = total ? await q(sb.from('ws_grupos').select('*').order('nome')) : [];
   const cfg = {}; (config || []).forEach(c => { cfg[c.chave] = c.valor; });
   sincronizarFotoGoogle(eu || {});
-  return { email, perfil, eu: eu || {}, areas, links, paineis, forms, cals, eventos, avisos, aniv, anivEquipe: anivEquipe || [], prefs: prefs || {}, grupos, cfg };
+  return { email, perfil, eu: eu || {}, areas, links, paineis, forms, cals, eventos, avisos, aniv, anivEquipe: anivEquipe || [], leituras: leituras || [], prefs: prefs || {}, grupos, cfg };
 }
 
 /** monta os dados no mesmo formato que as telas usam */
@@ -3169,7 +3308,10 @@ function montarD(b) {
       perfilNome: PERFIL_NOME[b.perfil] || '', cargo: b.eu.cargo || '', tema: b.eu.tema || 'auto', fotoModo: b.eu.foto && /^data:/.test(b.eu.foto) ? 'enviada' : b.eu.foto === 'nenhuma' ? 'nenhuma' : 'google',
       foto: fotoDoUsuarioB(b.eu), fotoGoogle: fotoGoogleB() || b.eu.foto_google || '', anivDia: b.eu.aniv_dia || null, anivMes: b.eu.aniv_mes || null },
     areas, links, paineis, formularios, calendarios,
-    avisos: b.avisos.filter(a => a.ativo && (!a.ate || a.ate >= hoje)).map(a => ({ data: a.data ? a.data.slice(8, 10) + '/' + a.data.slice(5, 7) : '', titulo: a.titulo, texto: a.texto })),
+    avisos: (() => { const lidos = {}; b.leituras.forEach(l => { lidos[l.aviso] = l.lido_em; });
+      return b.avisos.filter(a => a.ativo && (!a.ate || a.ate >= hoje) && paraMim(a.unidades, true)).map(a => ({ id: a.id, data: a.data ? a.data.slice(8, 10) + '/' + a.data.slice(5, 7) : '',
+        titulo: a.titulo, texto: a.texto, ciencia: !!a.exige_ciencia, lidoEm: lidos[a.id] || '' }))
+        .sort((x, y) => (x.ciencia && !x.lidoEm ? 0 : 1) - (y.ciencia && !y.lidoEm ? 0 : 1)); })(),
     eventos: b.eventos.filter(e => e.ativo && calIds.indexOf(e.calendario) >= 0 && paraMim(e.unidades, true)).map(e => ({
       inicio: e.inicio, fim: e.fim || e.inicio, hora: e.hora, titulo: e.titulo, descricao: e.descricao, local: e.local,
       categoria: e.categoria || 'Outro', calendario: e.calendario, responsavel: e.responsavel })),
@@ -3247,8 +3389,12 @@ function esquemas() {
       { id: 'titulo', rot: 'Título', tipo: 'texto', obrig: true },
       { id: 'texto', rot: 'Mensagem', tipo: 'longo' },
       { id: 'data', rot: 'Data do aviso', tipo: 'data', padrao: 'hoje' },
+      { id: 'exige_ciencia', rot: 'Pedir confirmação de leitura ("Li e estou ciente")', tipo: 'simnao', padrao: 'NÃO',
+        dica: 'Para comunicados importantes. O aviso fica em destaque até a pessoa confirmar, e você acompanha quem já leu em "Confirmações".' },
+      { id: 'unidades', rot: 'Só para as unidades (vazio = todas)', tipo: 'unidades' },
       { id: 'ate', rot: 'Mostrar até (vazio = sempre)', tipo: 'data' },
       { id: 'ativo', rot: 'Ativo', tipo: 'simnao', padrao: 'SIM' },
+      { id: 'id', rot: 'ID', tipo: 'auto' },
     ] },
     eventos: { tabela: 'ws_eventos', pk: 'id', ordem: ['inicio'], nome: 'Eventos', chave: 'titulo', campos: [
       { id: 'calendario', rot: 'Calendário', tipo: 'calendario', obrig: true },
@@ -3332,6 +3478,7 @@ function esquemas() {
 function dadosAdmin(b) {
   const esq = esquemas(), tabelas = {};
   Object.keys(esq).forEach(k => { if (!esq[k].soSuper || b.perfil === 'super') tabelas[k] = { nome: esq[k].nome, chave: esq[k].chave, campos: esq[k].campos }; });
+  if (b.perfil === 'super') tabelas.historico = { nome: 'Histórico', chave: '', campos: [], especial: true };
   const unidades = UNIDADES.slice();
   if (b.eu.unidade && unidades.indexOf(b.eu.unidade) < 0) unidades.push(b.eu.unidade);
   return {
@@ -3434,6 +3581,22 @@ const API = {
   },
   salvarTema: t => q(sb.rpc('ws_salvar_perfil', { p_nome: BRUTO.eu.nome || nomeDoEmailB(BRUTO.email), p_cargo: BRUTO.eu.cargo || '', p_dia: BRUTO.eu.aniv_dia || null, p_mes: BRUTO.eu.aniv_mes || null, p_tema: t, p_foto: null }))
     .then(() => { BRUTO.eu.tema = t; }),
+  async confirmarAviso(id) {
+    const r = await sb.from('ws_avisos_leitura').insert({ aviso: id, email: BRUTO.email }).select('lido_em');
+    if (r.error && r.error.code !== '23505') throw erroB(r.error);
+    const lido = (r.data && r.data[0] && r.data[0].lido_em) || new Date().toISOString();
+    BRUTO.leituras = BRUTO.leituras.filter(l => l.aviso !== id).concat([{ aviso: id, lido_em: lido }]);
+    return lido;
+  },
+  cienciaAviso: id => q(sb.rpc('ws_ciencia_aviso', { p_aviso: id })),
+  async historico(de, ate, filtro) {
+    let c = sb.from('ws_log').select('*').order('id', { ascending: false }).range(de, ate);
+    if (filtro.tabela) c = c.eq('tabela', filtro.tabela);
+    if (filtro.email) c = filtro.email === '-' ? c.is('email', null) : c.eq('email', filtro.email);
+    const [linhas, pessoas] = await Promise.all([q(c), BRUTO._nomes ? Promise.resolve(BRUTO._nomes) : q(sb.from('ws_usuarios').select('email,nome'))]);
+    BRUTO._nomes = pessoas;
+    return { linhas: linhas, pessoas: pessoas };
+  },
   paulinhoPerguntar: mensagens => ponte('paulinho', { mensagens: mensagens }),
   paulinhoStatus: () => ponte('paulinhoStatus', {}),
   async salvarConfigPaulinho(v) {
