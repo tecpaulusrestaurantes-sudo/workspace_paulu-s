@@ -655,9 +655,12 @@
   .ac-chips button { border: 1px solid var(--borda); background: var(--cartao); border-radius: 999px; padding: 6px 14px; cursor: pointer; font-size: 13.5px; }
   .ac-chips button:hover { border-color: var(--cor); color: var(--cor); }
   .ac-chips small { color: var(--suave); margin-left: 2px; }
-  .secoes { columns: 2 380px; column-gap: 16px; margin-top: 16px; }
-  .sec-bloco { break-inside: avoid; background: var(--cartao); border: 1px solid var(--borda); border-radius: 16px; padding: 6px 8px 8px; margin-bottom: 16px; box-shadow: var(--sombra);
-               display: inline-block; width: 100%; scroll-margin-top: 90px; }
+  .secoes-caixa { container-type: inline-size; margin: 16px 0; }
+  .secoes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+  .sec-col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  @container (max-width: 775px) { .secoes { grid-template-columns: minmax(0, 1fr); } .sec-col { display: contents; } }
+  .sec-bloco { background: var(--cartao); border: 1px solid var(--borda); border-radius: 16px; padding: 6px 8px 8px; box-shadow: var(--sombra);
+               scroll-margin-top: 90px; min-width: 0; }
   .sec-bloco h3 { margin: 0; padding: 12px 10px 8px; font-size: 15px; display: flex; align-items: center; gap: 8px; }
   .sec-bloco h3::before { content: ''; width: 4px; height: 16px; border-radius: 4px; background: var(--c); }
   .sec-bloco h3 small { color: var(--suave); font-weight: 400; font-size: 13px; }
@@ -849,7 +852,6 @@
   @media (max-width: 760px) {
     .area-cab { padding: 20px; gap: 14px; flex-direction: column; align-items: flex-start; }
     .ac-ic { width: 54px; height: 54px; }
-    .secoes { columns: 1; }
     .linha-link .tag { display: none; }
     .fgrade { grid-template-columns: 1fr; }
     .sk-heroi { height: 100px; }
@@ -1616,6 +1618,12 @@ function htmlCultura() {
   </section>`;
 }
 
+/** reparte as seções em 2 colunas equilibradas (pelo nº de itens), mantendo a ordem de leitura; no celular vira 1 coluna na ordem original */
+function colunasSecoes(blocos) {
+  const col = [[], []], alt = [0, 0];
+  blocos.forEach(b => { const k = alt[1] < alt[0] ? 1 : 0; col[k].push(b.html); alt[k] += b.peso; });
+  return col.map(c => `<div class="sec-col">${c.join('')}</div>`).join('');
+}
 function telaArea(id) {
   const a = areaPorId[id];
   if (!a) return `<div class="vazio">Área não encontrada ou sem acesso.<br><br><button class="botao" onclick="ir('')">Voltar ao início</button></div>`;
@@ -1639,10 +1647,10 @@ function telaArea(id) {
     ${id === 'a-paulus' ? htmlCultura() + htmlVideoPaulus() : ''}
     ${blocoConsulta(D.paineis.filter(p => p.naArea && (p.area === id || (p.areas || []).indexOf(id) >= 0)))}
     ${secoes.length > 1 ? `<div class="ac-chips">${secoes.map((s, i) => `<button onclick="document.getElementById('sec${i}').scrollIntoView({behavior:'smooth', block:'start'})">${esc(s)} <small>${links.filter(l => (l.secao || 'Geral') === s).length}</small></button>`).join('')}</div>` : ''}
-    ${links.length ? `<div class="secoes">${secoes.map((s, i) => {
+    ${links.length ? `<div class="secoes-caixa"><div class="secoes">${colunasSecoes(secoes.map((s, i) => {
       const daSecao = links.filter(l => (l.secao || 'Geral') === s);
-      return `<section class="sec-bloco" id="sec${i}" style="--c:${corArea(a)}"><h3>${esc(s)} <small>${daSecao.length}</small></h3>${daSecao.map(linhaLink).join('')}</section>`;
-    }).join('')}</div>
+      return { peso: daSecao.length + 1.4, html: `<section class="sec-bloco" id="sec${i}" style="--c:${corArea(a)};order:${i}"><h3>${esc(s)} <small>${daSecao.length}</small></h3>${daSecao.map(linhaLink).join('')}</section>` };
+    }))}</div></div>
     <p class="sub dica-estrela">${ic('estrela', 14)} Toque na estrela para fixar um atalho em Meus atalhos.</p>` : '<div class="vazio">Nenhum atalho nesta área ainda.</div>'}`;
 }
 
