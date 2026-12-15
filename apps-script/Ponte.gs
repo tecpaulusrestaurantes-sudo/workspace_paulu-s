@@ -392,18 +392,47 @@ function agenda_(req, quem) {
  * A base de conhecimento e as instruções vêm do Supabase (Administração › Paulinho), lidas com o login da pessoa.
  */
 const PAULINHO = { MAX_MENSAGENS: 12, MAX_CARACTERES: 2000, LIMITE_10MIN: 30, MINUTOS_BASE: 30,
+  LIMITE_DIA: 1000,   // perguntas por dia somando todo mundo; troque pela propriedade PAULINHO_LIMITE_DIA
   MODELOS: ['gemini-flash-lite-latest', 'gemini-flash-latest'] };   // o lite responde mais rápido; o outro é reserva
+
+/** Só quem está cadastrado e ativo no Work usa o Paulinho. Guarda o "sim" por 5 min (desativar alguém vale em até 5 min). */
+function exigirCadastrado_(quem) {
+  const cache = CacheService.getScriptCache(), k = 'cad:' + Utilities.base64EncodeWebSafe(quem.email);
+  if (cache.get(k)) return;
+  if (!sbRpc_(quem, 'ws_perfil')) throw new Error('Seu acesso ao Work não está ativo. Fale com a TI.');
+  cache.put(k, '1', 300);
+}
+
+function limiteDiaPaulinho_() {
+  const n = Number(PropertiesService.getScriptProperties().getProperty('PAULINHO_LIMITE_DIA'));
+  return n > 0 ? n : PAULINHO.LIMITE_DIA;
+}
+function chaveDiaPaulinho_(quando) { return 'pdia_' + Utilities.formatDate(quando || new Date(), Session.getScriptTimeZone(), 'yyyyMMdd'); }
+
+/** Conta mais uma pergunta no dia (todo mundo junto). Recusa se o limite do dia já foi atingido. */
+function contarDiaPaulinho_() {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(5000)) throw new Error('O Paulinho está atendendo muita gente agora. Tente de novo em instantes.');
+  try {
+    const props = PropertiesService.getScriptProperties(), k = chaveDiaPaulinho_(), usados = Number(props.getProperty(k) || 0);
+    if (usados >= limiteDiaPaulinho_()) throw new Error('O Paulinho já respondeu o máximo de perguntas de hoje. Volte amanhã ou fale com a TI.');
+    props.setProperty(k, String(usados + 1));
+    if (!usados) Object.keys(props.getProperties()).forEach(p => { if (p.indexOf('pdia_') === 0 && p !== k) props.deleteProperty(p); });   // limpa os dias anteriores
+  } finally { lock.releaseLock(); }
+}
 
 function paulinho_(req, quem) {
   const props = PropertiesService.getScriptProperties();
   const chave = props.getProperty('GEMINI_KEY');
   if (!chave) throw new Error('O Paulinho ainda não foi ligado: falta a chave do Gemini na ponte. Avise a TI.');
+  exigirCadastrado_(quem);
 
   // limite por pessoa (evita abuso e estouro da cota gratuita)
   const cache = CacheService.getScriptCache(), janela = Math.floor(Date.now() / 600000);
   const kLim = 'plim:' + Utilities.base64EncodeWebSafe(quem.email) + ':' + janela, usados = Number(cache.get(kLim) || 0);
   if (usados >= PAULINHO.LIMITE_10MIN) throw new Error('Você fez muitas perguntas seguidas. Espere alguns minutos e tente de novo.');
   cache.put(kLim, String(usados + 1), 660);
+  contarDiaPaulinho_();   // limite geral do dia, somando todas as pessoas
 
   // conversa: só texto, últimas mensagens, começando por quem pergunta
   const conversa = (Array.isArray(req.mensagens) ? req.mensagens : []).slice(-PAULINHO.MAX_MENSAGENS)
@@ -452,8 +481,6 @@ function paulinho_(req, quem) {
       const texto = ((cand.content || {}).parts || []).filter(p => p.text && !p.thought).map(p => p.text).join('').trim();
       const uso = j.usageMetadata || {};
       console.log('Paulinho: ' + quem.email + ' · ' + modelos[i] + ' · ' + (Date.now() - inicio) + ' ms · entrada ' + (uso.promptTokenCount || '?') + ' (cache ' + (uso.cachedContentTokenCount || 0) + ') · saída ' + (uso.candidatesTokenCount || '?'));
-      const dia = 'pdia:' + Utilities.formatDate(agora, fuso, 'yyyyMMdd');
-      cache.put(dia, String(Number(cache.get(dia) || 0) + 1), 21600 * 4);
       if (!texto) {
         if (cand.finishReason === 'SAFETY' || (j.promptFeedback || {}).blockReason) return { texto: 'Não posso ajudar com esse assunto. Posso ajudar com a rotina da unidade, o TecFood e as receitas.' };
         throw new Error('O Paulinho não conseguiu responder agora. Tente reformular a pergunta.');
@@ -507,9 +534,9 @@ function paulinhoRecarregar_(req, quem) {
 
 function paulinhoStatus_(req, quem) {
   exigirAdmin_(quem);
-  const props = PropertiesService.getScriptProperties(), cache = CacheService.getScriptCache();
-  const hoje = Number(cache.get('pdia:' + Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyyMMdd')) || 0);
-  return { ligado: !!props.getProperty('GEMINI_KEY'), modelo: props.getProperty('GEMINI_MODELO') || PAULINHO.MODELOS[0], perguntasHoje: hoje };
+  const props = PropertiesService.getScriptProperties();
+  const hoje = Number(props.getProperty(chaveDiaPaulinho_()) || 0);
+  return { ligado: !!props.getProperty('GEMINI_KEY'), modelo: props.getProperty('GEMINI_MODELO') || PAULINHO.MODELOS[0], perguntasHoje: hoje, limiteDia: limiteDiaPaulinho_() };
 }
 
 /** Rode no editor depois de colar a GEMINI_KEY: confere a chave e o modelo com uma pergunta simples. */

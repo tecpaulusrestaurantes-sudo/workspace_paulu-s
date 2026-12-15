@@ -2907,7 +2907,7 @@ function htmlAdminPaulinho() {
   if (!PL_STATUS) { PL_STATUS = { carregando: true }; servidor('paulinhoStatus').then(r => { PL_STATUS = r; }, e => { PL_STATUS = { erro: String(e) }; }).then(() => { if (rota === 'admin' && ADM.tabela === 'paulinho') desenhar(false); }); }
   const st = PL_STATUS.carregando ? `<span class="pl-st">Conferindo a ponte...</span>`
     : PL_STATUS.erro ? `<span class="pl-st off">${ic('alerta', 14)} ${esc(PL_STATUS.erro)}</span>`
-    : PL_STATUS.ligado ? `<span class="pl-st on">${ic('check', 14)} Ligado · ${esc(PL_STATUS.modelo)} · ${plural(PL_STATUS.perguntasHoje || 0, 'pergunta hoje', 'perguntas hoje')}</span>`
+    : PL_STATUS.ligado ? `<span class="pl-st on">${ic('check', 14)} Ligado · ${esc(PL_STATUS.modelo)} · ${plural(PL_STATUS.perguntasHoje || 0, 'pergunta hoje', 'perguntas hoje')}${PL_STATUS.limiteDia ? ' de ' + PL_STATUS.limiteDia : ''}</span>`
     : `<span class="pl-st off">${ic('alerta', 14)} Desligado: falta colar a chave do Gemini (GEMINI_KEY) na ponte</span>`;
   return `<div class="pl-adm"><img src="${PAULINHO_ROSTO}" alt=""><div><b>Base de conhecimento do Paulinho</b>
       <span>Cada item é uma pergunta com a resposta oficial. O Paulinho responde usando só o que está aqui (itens ativos). Mudou algo? Ele já usa na próxima pergunta.</span>${st}</div>
