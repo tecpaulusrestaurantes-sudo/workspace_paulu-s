@@ -2156,7 +2156,11 @@ function telaManutencao() {
       : `<label class="mn-un">${ic('pin', 15)} Unidade:
           <select class="entrada" onchange="escolherUnidadeManut(this.value)">${opcoes}</select></label>`}
     </div>`;
-  return cab + barra + `<div class="pn-embed grande mn-frame"><iframe id="mnFrame" data-v="${MN.v}" src="${esc(urlManut())}" title="${esc(MANUT.titulo)} · ${esc(nomeUn)}" allow="camera; clipboard-write"></iframe></div>`;
+  return cab + barra + `<div class="pn-embed grande mn-frame"><iframe id="mnFrame" data-v="${MN.v}" src="${esc(urlManut())}" title="${esc(MANUT.titulo)} · ${esc(nomeUn)}" allow="clipboard-write"
+    sandbox="allow-scripts allow-same-origin allow-modals allow-forms allow-downloads" referrerpolicy="no-referrer"></iframe></div>`;
+  /* sandbox: o app não navega o Work, não abre pop-ups e não usa câmera. allow-modals = imprimir a comanda.
+     Enquanto Work e manutenção estiverem no mesmo endereço (github.io), allow-scripts + allow-same-origin deixam o app
+     tirar o próprio sandbox; o isolamento passa a valer de verdade quando o Work for para internopaulus.com.br. */
 }
 
 function htmlIframePainel(p, classe) {
