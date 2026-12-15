@@ -3440,7 +3440,7 @@ function montarD(b) {
   const calendarios = b.cals.filter(c => c.ativo).map(c => ({ id: c.id, nome: c.nome, cor: c.cor, icone: c.icone, descricao: c.descricao,
     painel: c.painel, aba: c.aba, restrito: (c.acesso || []).length > 0, google: !!c.google, erroGoogle: '' }));
   const calIds = calendarios.map(c => c.id);
-  const urls = links.map(l => l.url).concat(paineis.map(p => 'painel:' + p.id), formularios.map(f => 'form:' + f.id));
+  const urls = links.map(l => l.url).concat(paineis.map(p => 'painel:' + p.id), formularios.map(f => 'form:' + f.id), ['manutencao']);   // manutencao = app de consertos, aparece para todos
   const unidadesForm = UNIDADES.slice();
   return {
     site: CONFIG.NOME_SITE, logo: '',
@@ -3693,7 +3693,7 @@ const API = {
   },
 
   async salvarFavoritos(lista) {
-    const limpa = (Array.isArray(lista) ? lista : []).map(String).filter(u => /^(https?:\/\/|painel:|form:)/.test(u)).slice(0, 30);
+    const limpa = (Array.isArray(lista) ? lista : []).map(String).filter(u => /^(https?:\/\/|painel:|form:)/.test(u) || u === 'manutencao').slice(0, 30);
     await q(sb.from('ws_preferencias').upsert({ email: BRUTO.email, favoritos: limpa }, { onConflict: 'email' }));
     return limpa.length;
   },
