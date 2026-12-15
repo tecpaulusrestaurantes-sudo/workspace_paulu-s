@@ -3258,6 +3258,26 @@ function erroB(e) {
   return new Error(msg);
 }
 async function q(promessa) { const r = await promessa; if (r.error) throw erroB(r.error); return r.data; }
+/* Identificadores de áreas, painéis, formulários e agendas entram em onclick e rotas sem escape (escapar não basta dentro de onclick).
+   Só aceitamos letras minúsculas, números e hífen; o banco tem a mesma regra (supabase/migracao_identificadores.sql).
+   Linha com identificador fora do formato é descartada aqui, para nunca chegar à tela. */
+const ID_OK = /^[a-z0-9][a-z0-9-]{0,62}$/;
+const idOk = s => typeof s === 'string' && ID_OK.test(s);
+const idOuVazioOk = s => s == null || s === '' || idOk(s);
+function linhaIdsOk(r) {
+  if (!r) return false;
+  if (typeof r.id === 'string' && !idOk(r.id)) return false;
+  if ('area' in r && !idOk(r.area)) return false;
+  if ('calendario' in r && !idOk(r.calendario)) return false;
+  if ('painel' in r && !idOuVazioOk(r.painel)) return false;
+  if ('areas' in r && !(r.areas || []).every(idOk)) return false;
+  return true;
+}
+function soIdsOk(linhas, onde) {
+  const boas = (linhas || []).filter(linhaIdsOk);
+  if (boas.length < (linhas || []).length) console.warn('Work: ' + ((linhas || []).length - boas.length) + ' item(ns) de ' + onde + ' ignorado(s) por identificador fora do formato.');
+  return boas;
+}
 /** busca todas as linhas, de 1000 em 1000 (limite da API) */
 async function todas(montar) {
   const saida = [];
@@ -3373,7 +3393,8 @@ async function carregarBruto() {
   const grupos = total ? await q(sb.from('ws_grupos').select('*').order('nome')) : [];
   const cfg = {}; (config || []).forEach(c => { cfg[c.chave] = c.valor; });
   sincronizarFotoGoogle(eu || {});
-  return { email, perfil, eu: eu || {}, areas, links, paineis, forms, cals, eventos, avisos, aniv, anivEquipe: anivEquipe || [], leituras: leituras || [], prefs: prefs || {}, grupos, cfg };
+  return { email, perfil, eu: eu || {}, areas: soIdsOk(areas, 'áreas'), links: soIdsOk(links, 'atalhos'), paineis: soIdsOk(paineis, 'painéis'),
+    forms: soIdsOk(forms, 'formulários'), cals: soIdsOk(cals, 'agendas'), eventos: soIdsOk(eventos, 'eventos'), avisos, aniv, anivEquipe: anivEquipe || [], leituras: leituras || [], prefs: prefs || {}, grupos, cfg };
 }
 
 /** monta os dados no mesmo formato que as telas usam */
@@ -3730,7 +3751,7 @@ const API = {
       return consulta;
     });
     LINHAS[t] = {};
-    return linhas.map((r, i) => {
+    return soIdsOk(linhas, t).map((r, i) => {
       const item = { _linha: i + 2 };
       LINHAS[t][i + 2] = r[esq.pk];
       esq.campos.forEach(c => { item[c.id] = paraTela(c, r[c.db || c.id]); });
