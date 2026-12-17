@@ -6,6 +6,7 @@
  *   - gravar as respostas dos formulários na planilha (e anexos no Drive)
  *   - ler a Agenda Google (sala de reunião etc.)
  *   - importar um Google Forms para o portal (admin)
+ *   - gravar o fechamento diário de refeições na planilha de fechamento
  *
  * Segurança: toda chamada traz o login do Supabase (token). A ponte confere o token no Supabase e
  * lê a configuração (painel, formulário, calendário) USANDO O TOKEN DA PESSOA. Assim as regras de
@@ -41,7 +42,7 @@ function doPost(e) {
     diario_(marca, { quando: new Date(inicio).toISOString(), acao: acao, id: String(req.id || req.url || '').slice(0, 120), bytes: bruto.length });
     quem = quemEh_(req.token);
     const acoes = { painel: painel_, celula: celula_, responder: responder_, agenda: agenda_, importar: importar_,
-      paulinho: paulinho_, paulinhoStatus: paulinhoStatus_, paulinhoRecarregar: paulinhoRecarregar_ };
+      paulinho: paulinho_, paulinhoStatus: paulinhoStatus_, paulinhoRecarregar: paulinhoRecarregar_, fechamento: fechamento_ };
     if (!acoes[acao]) throw new Error('Ação desconhecida.');
     saida = { ok: true, dados: acoes[acao](req, quem) };
   } catch (err) {
@@ -380,6 +381,152 @@ function agenda_(req, quem) {
   }
   cacheGuardar_(k, r, (r.erro ? 2 : PONTE.MINUTOS_CACHE) * 60);
   return r;
+}
+
+// ===================== FECHAMENTO DE REFEIÇÕES =====================
+/**
+ * A unidade lança quantas refeições serviu; a ponte grava a QTD na planilha de fechamento UMA vez e registra no Supabase.
+ * A ponte nunca lê valores da planilha para mostrar a ninguém: só confere se a célula está vazia na hora de gravar.
+ * Se qualquer célula daquele dia já estiver preenchida, não grava nada (o número fica só no Work, para controle).
+ * Planilha: propriedade do script FECH_PLANILHA_ID (o ID que fica no link, entre /d/ e /edit).
+ * Abas: uma por mês, com nome no padrão "DEZEMBRO 2026". Linha 2: "01/12 · ter." etc.; linha 3: QTD | FAT.
+ * Cada entrada = uma linha da planilha, achada pelo nome na coluna A.
+ *   { r: 'NOME' }             linha com esse nome
+ *   { r: 'NOME', vez: 2 }     segunda linha com esse nome (JUSSARA JBS aparece duas vezes)
+ *   { abaixo: 'NOME' }        linha sem nome logo abaixo de NOME (janta da Difiorenna, Evasola e Flormel)
+ * A ordem das entradas tem que ser a mesma de FECH_ENTRADAS no index.html.
+ */
+const FECHAMENTO = {
+  DIAS_ATRAS: 62,
+  MAXIMO: 100000,
+  MESES: ['JANEIRO', 'FEVEREIRO', 'MARÇO', 'ABRIL', 'MAIO', 'JUNHO', 'JULHO', 'AGOSTO', 'SETEMBRO', 'OUTUBRO', 'NOVEMBRO', 'DEZEMBRO'],
+  ENTRADAS: {
+    'Atonal': [{ r: 'ATONAL' }],
+    'Anatomic': [{ r: 'ANATOMIC' }],
+    'Cevasa': [{ r: 'CEVASA ALM' }, { r: 'CEVASA JAN' }, { r: 'CEVASA MAD' }],
+    'Cocapec': [{ r: 'COCAPEC' }, { r: 'CREDCOCAPEC' }],
+    'Couroquímica': [{ r: 'COURO' }, { r: 'PRIMAVERA' }, { r: 'MARCELA' }, { r: 'COMITE' }, { r: 'JANTA' }],
+    'Couroquímica CD': [{ r: 'CD' }],
+    'Della Torre': [{ r: 'D.TORRE' }, { r: 'D.TORRE JANTA' }],
+    'Democrata': [{ r: 'DEMOCRATA' }, { r: 'FOCAL' }],
+    'Difiorenna': [{ r: 'DIFIORENNA' }, { abaixo: 'DIFIORENNA' }],
+    'Dikka': [{ r: 'DIKKA' }],
+    'Evasola': [{ r: 'EVASOLA' }, { abaixo: 'EVASOLA' }],
+    'Ferracini': [{ r: 'FERRACINI' }, { r: 'ARIZONA' }],
+    'Flormel': [{ r: 'FLORMEL' }, { abaixo: 'FLORMEL' }],
+    'Gelco': [{ r: 'GELCO ALM' }, { r: 'GELCO JANTA' }, { r: 'INCAL ALMOÇO' }, { r: 'INCAL JANTA' }],
+    'J Arantes': [{ r: 'CHOK DOCE AL' }],
+    'Jussara': [{ r: 'JUSSARA' }, { r: 'JUSSARA JBS', vez: 1 }, { r: 'JUSSARA JAN' }, { r: 'JUSSARA JBS', vez: 2 }],
+    'Nino': [{ r: 'NINO' }],
+    'Rochfer': [{ r: 'ROCHFER' }],
+  },
+};
+
+function fechamento_(req, quem) {
+  exigirCadastrado_(quem);
+  const un = Object.keys(FECHAMENTO.ENTRADAS).filter(u => norm_(u) === norm_(req.unidade))[0];
+  if (!un) throw new Error('Esta unidade não tem fechamento de refeições.');
+  const ent = FECHAMENTO.ENTRADAS[un];
+  const dia = String(req.dia || '');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dia)) throw new Error('Dia inválido.');
+  const fuso = 'America/Sao_Paulo', agora = new Date();
+  const hoje = Utilities.formatDate(agora, fuso, 'yyyy-MM-dd');
+  const limite = Utilities.formatDate(new Date(agora.getTime() - FECHAMENTO.DIAS_ATRAS * 864e5), fuso, 'yyyy-MM-dd');
+  if (dia > hoje) throw new Error('Não dá para lançar um dia que ainda não chegou.');
+  if (dia < limite) throw new Error('Esse dia é antigo demais para lançar pelo Work. Fale com o responsável pela planilha.');
+  const sem = req.sem === true;
+  const itens = sem ? ent.map(() => 0) : (Array.isArray(req.itens) ? req.itens : []).map(Number);
+  if (itens.length !== ent.length || itens.some(n => !Number.isInteger(n) || n < 0 || n > FECHAMENTO.MAXIMO)) throw new Error('Quantidades inválidas.');
+
+  const minhas = (sbRpc_(quem, 'ws_minhas_unidades') || []).map(norm_);
+  if (minhas.indexOf(norm_(un)) < 0) throw new Error('Você não está cadastrada nesta unidade. Fale com a TI.');
+  if (sbGet_(quem, 'ws_fechamentos?unidade=eq.' + encodeURIComponent(un) + '&dia=eq.' + dia + '&select=id').length) throw new Error('Esse dia já foi lançado.');
+
+  const id = PropertiesService.getScriptProperties().getProperty('FECH_PLANILHA_ID');
+  if (!id) throw new Error('A planilha de fechamento ainda não foi configurada. Avise a TI.');
+  const ss = abrirPlanilha_(id, 'A conta da ponte (TI) não tem acesso à planilha de fechamento. Peça para compartilharem como editora.');
+
+  let ocupado = false;
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const alvo = celulasFechamento_(ss, un, dia);
+    const atuais = alvo.celulas.map(c => alvo.aba.getRange(c.linha, alvo.coluna).getValue());
+    ocupado = atuais.some(v => v !== '' && v !== null);
+    if (!ocupado) {
+      alvo.celulas.forEach((c, j) => alvo.aba.getRange(c.linha, alvo.coluna).setValue(itens[j]));
+      SpreadsheetApp.flush();
+    }
+  } finally {
+    lock.releaseLock();
+  }
+
+  const r = UrlFetchApp.fetch(PONTE.SUPABASE_URL + '/rest/v1/ws_fechamentos', {
+    method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+    headers: { apikey: PONTE.SUPABASE_KEY, Authorization: 'Bearer ' + quem.token, Prefer: 'return=representation' },
+    payload: JSON.stringify({ unidade: un, dia: dia, itens: itens, sem: sem, enviado: !ocupado }) });
+  if (r.getResponseCode() >= 300) {
+    console.warn('Fechamento gravado na planilha (' + !ocupado + ') mas não registrado no Supabase: ' + r.getContentText().slice(0, 300));
+    if (/duplicate|unique|23505/.test(r.getContentText())) throw new Error('Esse dia já foi lançado.');
+    throw new Error(ocupado ? 'Não consegui registrar no Work. Tente de novo.' : 'Gravado na planilha, mas não consegui registrar no Work. Avise a TI.');
+  }
+  return { enviado: !ocupado, ocupado: ocupado, registro: JSON.parse(r.getContentText())[0] };
+}
+
+/** Acha a aba do mês, a coluna QTD do dia e a linha de cada entrada da unidade. */
+function celulasFechamento_(ss, un, dia) {
+  const ano = Number(dia.slice(0, 4)), mes = Number(dia.slice(5, 7)), d = Number(dia.slice(8, 10));
+  const nomeAba = FECHAMENTO.MESES[mes - 1] + ' ' + ano;
+  const aba = ss.getSheets().filter(s => norm_(s.getName()).replace(/\s+/g, ' ') === norm_(nomeAba))[0];
+  if (!aba) throw new Error('A aba "' + nomeAba + '" ainda não foi criada na planilha de fechamento. Avise o responsável.');
+  const nLin = aba.getLastRow(), nCol = aba.getLastColumn();
+  if (nLin < 4 || nCol < 3) throw new Error('A aba "' + nomeAba + '" está vazia.');
+  const tela = aba.getRange(1, 1, nLin, nCol).getDisplayValues();
+
+  // coluna do dia: célula que começa com dd/mm (ex.: "05/01 · ter."), com "QTD" logo abaixo
+  const reDia = new RegExp('^0?' + d + '\\s*/\\s*0?' + mes + '(\\D|$)');
+  let coluna = 0;
+  for (let i = 0; i < Math.min(6, nLin - 1) && !coluna; i++)
+    for (let c = 0; c < nCol; c++)
+      if (reDia.test(String(tela[i][c]).trim()) && norm_(tela[i + 1][c]) === 'qtd') { coluna = c + 1; break; }
+  if (!coluna) throw new Error('Não achei a coluna do dia ' + dia.slice(8, 10) + '/' + dia.slice(5, 7) + ' na aba "' + nomeAba + '".');
+
+  const nomes = tela.map(l => norm_(l[0]));
+  const linhaDe = (rotulo, vez) => {
+    let achou = 0;
+    for (let i = 0; i < nLin; i++) if (nomes[i] === norm_(rotulo) && ++achou === (vez || 1)) return i + 1;
+    throw new Error('Não achei a linha "' + rotulo + '"' + (vez > 1 ? ' (' + vez + 'ª)' : '') + ' na aba "' + nomeAba + '".');
+  };
+  const celulas = FECHAMENTO.ENTRADAS[un].map(e => {
+    if (e.abaixo) {
+      const l = linhaDe(e.abaixo) + 1;
+      if (l > nLin || nomes[l - 1] !== '') throw new Error('A linha abaixo de "' + e.abaixo + '" deveria estar sem nome na aba "' + nomeAba + '".');
+      return { linha: l };
+    }
+    return { linha: linhaDe(e.r, e.vez) };
+  });
+  return { aba: aba, coluna: coluna, celulas: celulas };
+}
+
+/**
+ * Rode no editor depois de colar o FECH_PLANILHA_ID: confere se a aba de hoje existe e se acha a célula de cada
+ * entrada de todas as unidades. Não grava nada.
+ */
+function conferirPlanilhaFechamento() {
+  const id = PropertiesService.getScriptProperties().getProperty('FECH_PLANILHA_ID');
+  if (!id) { Logger.log('Falta a propriedade FECH_PLANILHA_ID (Configurações do projeto > Propriedades do script).'); return; }
+  const ss = abrirPlanilha_(id), dia = Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'yyyy-MM-dd');
+  Logger.log('Planilha: ' + ss.getName() + ' · dia ' + dia);
+  let erros = 0;
+  Object.keys(FECHAMENTO.ENTRADAS).forEach(un => {
+    try {
+      const a = celulasFechamento_(ss, un, dia);
+      const col = a.aba.getRange(1, a.coluna).getA1Notation().replace(/\d+/, '');
+      Logger.log('OK   ' + un + ': ' + a.celulas.map((c, j) => {
+        const e = FECHAMENTO.ENTRADAS[un][j]; return (e.r || 'abaixo de ' + e.abaixo) + ' → ' + col + c.linha; }).join(', '));
+    } catch (e) { erros++; Logger.log('ERRO ' + un + ': ' + e.message); }
+  });
+  Logger.log(erros ? erros + ' unidade(s) com problema.' : 'Tudo certo: todas as unidades acharam suas células.');
 }
 
 // ===================== AUXILIARES =====================

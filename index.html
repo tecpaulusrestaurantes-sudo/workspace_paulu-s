@@ -1211,6 +1211,121 @@
   [data-tema="escuro"] .modal-fundo { background: rgba(0,0,0,.6); }
   [data-tema="escuro"] .cu-visao { background: #2a2520; color: #efdece; } [data-tema="escuro"] .cu-visao h3 { color: #5fd0ac; } [data-tema="escuro"] .cu-visao .cu-ic { background: #3a332c; color: #efdece; }
   [data-tema="escuro"] .pl-hero { background: linear-gradient(180deg, #2a2520, #1f1b17); }
+  /* ---------- fechamento diário de refeições ---------- */
+  .bloco.fechamento { margin-top: 16px; border-left: 4px solid var(--cor); padding: 18px 20px; }
+  .fc-cab { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+  .fc-cab h3 { margin: 0; display: flex; gap: 8px; align-items: center; font-size: 17px; }
+  .fc-cab .sub { margin: 4px 0 0; font-size: 13.5px; display: flex; gap: 5px; align-items: center; }
+  .fc-linha { display: grid; grid-template-columns: minmax(150px, 1fr) auto auto; gap: 12px; align-items: center; padding: 12px 0; border-top: 1px solid var(--borda); }
+  .fc-un { display: flex; gap: 8px; align-items: center; color: var(--texto); }
+  .fc-un svg { color: var(--suave); flex: none; }
+  .fc-acao { display: flex; gap: 8px; align-items: center; }
+  .fc-qtd { width: 170px; padding: 8px 12px; font-size: 15px; }
+  .fc-sem { color: var(--suave); font-size: 13px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+  .fc-sem:hover { color: var(--texto); }
+  .fc-linha.feito { grid-template-columns: minmax(150px, 1fr) auto auto; }
+  .fc-st { display: flex; gap: 6px; align-items: center; color: var(--cor-escura); background: var(--cor-clara); border-radius: 999px; padding: 6px 14px; font-size: 14px; }
+  .fc-st small { color: var(--suave); margin-left: 4px; font-size: 12.5px; }
+  .fc-pe { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; border-top: 1px solid var(--borda); padding-top: 12px; margin-top: 2px; }
+  .fc-pend { color: var(--vermelho); background: var(--vermelho-claro); border-radius: 999px; padding: 5px 12px; font-size: 13.5px; font-weight: 600; display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+  .fc-emdia { color: var(--cor-escura); font-size: 13.5px; font-weight: 600; display: inline-flex; gap: 6px; align-items: center; }
+  @media (max-width: 700px) {
+    .fc-linha, .fc-linha.feito { grid-template-columns: 1fr; gap: 8px; }
+    .fc-acao { width: 100%; } .fc-qtd { flex: 1; width: auto; }
+    .fc-st { justify-self: start; }
+  }
+
+  .fc-unidades { margin: 4px 0 14px; }
+  .fc-badge { background: var(--vermelho); color: #fff; border-radius: 999px; font-size: 11px; padding: 1px 7px; margin-left: 4px; font-weight: 700; }
+  .chip.sel .fc-badge { background: #fff; color: var(--vermelho); }
+  .fc-cal { padding: 18px 20px 16px; max-width: 860px; }
+  .fc-mes { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+  .fc-mes h2 { margin: 0; font-size: 20px; }
+  .fc-mes .redondo[disabled] { opacity: .35; cursor: default; }
+  .fc-resumo { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+  .fc-resumo span { border-radius: 999px; padding: 5px 12px; font-size: 13.5px; display: inline-flex; gap: 6px; align-items: center; font-weight: 600; }
+  .r-ok { background: var(--cor-clara); color: var(--cor-escura); }
+  .r-sem { background: var(--c-f2eee9); color: var(--suave); }
+  .r-falta { background: var(--vermelho-claro); color: var(--vermelho); }
+  .r-total { background: var(--bege); color: var(--marrom); }
+  .fc-semana, .fc-grade { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+  .fc-semana span { text-align: center; font-size: 12.5px; color: var(--suave); font-weight: 600; padding-bottom: 4px; }
+  .fc-dia { position: relative; min-height: 74px; border-radius: 12px; border: 1px solid var(--borda); background: var(--cartao); padding: 8px; text-align: left;
+    display: flex; flex-direction: column; justify-content: space-between; cursor: pointer; font: inherit; color: var(--texto); transition: transform .12s, box-shadow .12s; }
+  .fc-dia:not([disabled]):not(.vazio):hover { transform: translateY(-1px); box-shadow: var(--sombra); }
+  .fc-dia.vazio { border: 0; background: transparent; cursor: default; }
+  .fc-dia .n { font-weight: 700; font-size: 15px; }
+  .fc-dia small { font-size: 12px; line-height: 1.2; }
+  .fc-dia i { position: absolute; top: 7px; right: 7px; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; }
+  .fc-dia.ok { background: var(--cor-clara); border-color: var(--cor); }
+  .fc-dia.ok .n, .fc-dia.ok small { color: var(--cor-escura); }
+  .fc-dia.ok small { font-weight: 700; font-size: 13px; }
+  .fc-dia.ok i { background: var(--cor); color: #fff; }
+  .fc-dia.sem { background: repeating-linear-gradient(135deg, var(--c-f2eee9) 0 6px, var(--cartao) 6px 12px); border-color: var(--cinza); }
+  .fc-dia.sem small { color: var(--suave); }
+  .fc-dia.sem i { background: var(--suave2); color: #fff; }
+  .fc-dia.falta { background: var(--vermelho-claro); border-color: var(--c-f6c7b3); }
+  .fc-dia.falta .n, .fc-dia.falta small { color: var(--vermelho); }
+  .fc-dia.falta small { font-weight: 700; }
+  .fc-dia.hoje-pend { background: var(--ambar-claro); border-color: var(--c-f1d48a); }
+  .fc-dia.hoje-pend small { color: var(--ambar); font-weight: 700; }
+  .fc-dia.hoje { outline: 2px solid var(--texto); outline-offset: 1px; }
+  .fc-dia.futuro { opacity: .45; cursor: default; background: var(--c-faf7f3); }
+  .fc-legenda { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 14px; font-size: 13px; color: var(--suave); }
+  .fc-legenda span { display: inline-flex; gap: 6px; align-items: center; }
+  .fc-legenda i { width: 14px; height: 14px; border-radius: 4px; display: inline-block; border: 1px solid var(--borda); }
+  .l-ok { background: var(--cor-clara); border-color: var(--cor) !important; }
+  .l-sem { background: repeating-linear-gradient(135deg, var(--c-f2eee9) 0 3px, var(--cartao) 3px 6px); }
+  .l-falta { background: var(--vermelho-claro); border-color: var(--c-f6c7b3) !important; }
+  .l-hoje { outline: 2px solid var(--texto); outline-offset: 1px; }
+  @media (max-width: 600px) {
+    .fc-cal { padding: 14px 10px; }
+    .fc-semana, .fc-grade { gap: 3px; }
+    .fc-dia { min-height: 54px; padding: 5px; border-radius: 9px; }
+    .fc-dia small { font-size: 10px; }
+    .fc-dia.ok small { font-size: 11px; }
+    .fc-dia i { display: none; }
+  }
+  .fc-modal-un { display: flex; gap: 8px; align-items: center; margin: 0 0 14px; font-weight: 600; color: var(--suave); }
+  .fc-qtd-grande { font-size: 22px; font-weight: 700; padding: 12px 14px; }
+  .fc-check { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; padding: 12px; border: 1px solid var(--borda); border-radius: 12px; }
+  .fc-check input { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--cor); }
+  .fc-check small { display: block; color: var(--suave); font-size: 13px; }
+  .fc-hist { display: flex; gap: 6px; align-items: center; color: var(--suave); font-size: 13px; margin: 14px 0 0; }
+  /* ---------- v3: campos por entrada, dia travado, cores novas ---------- */
+  .fc-linha { grid-template-columns: minmax(140px, 200px) 1fr auto; }
+  .fc-linha.feito { grid-template-columns: minmax(140px, 200px) 1fr; }
+  .fc-acao { flex-wrap: wrap; align-items: flex-end; }
+  .fc-campo { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--suave); font-weight: 600; }
+  .fc-campo .entrada { width: 110px; padding: 7px 10px; font-size: 15px; }
+  .fc-campo.grande { font-size: 14px; color: var(--texto); }
+  .fc-campo.grande .entrada { width: 100%; font-size: 20px; font-weight: 700; padding: 10px 12px; }
+  .fc-campos-modal { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; margin-bottom: 14px; }
+  .fc-st { justify-self: start; flex-wrap: wrap; }
+  .fc-linha.sem .fc-st, .fc-visto.sem { color: var(--vermelho); background: var(--vermelho-claro); }
+  .fc-ocupado { grid-column: 1 / -1; margin: 0; display: flex; gap: 6px; align-items: center; font-size: 13px; color: var(--ambar); background: var(--ambar-claro); border-radius: 10px; padding: 7px 12px; }
+  .fc-visto { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; color: var(--cor-escura); background: var(--cor-clara); border-radius: 12px; padding: 12px 14px; font-size: 15px; }
+  .fc-aviso { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; color: var(--ambar); background: var(--ambar-claro); border-radius: 10px; padding: 9px 12px; margin: 14px 0 0; }
+  .fc-aviso svg { flex: none; margin-top: 1px; }
+  .fc-pend { color: var(--ambar); background: var(--ambar-claro); }
+  .fc-badge { background: var(--ambar); }
+  .chip.sel .fc-badge { color: var(--ambar); }
+  .r-sem { background: var(--vermelho-claro); color: var(--vermelho); }
+  .r-falta { background: var(--ambar-claro); color: var(--ambar); }
+  .fc-dia.sem { background: var(--vermelho-claro); border-color: var(--vermelho); }
+  .fc-dia.sem .n, .fc-dia.sem small { color: var(--vermelho); }
+  .fc-dia.sem i { background: var(--vermelho); color: #fff; }
+  .fc-dia.falta { background: var(--ambar-claro); border-color: var(--c-f1d48a); }
+  .fc-dia.falta .n, .fc-dia.falta small { color: var(--ambar); }
+  .fc-dia.hoje-pend { background: var(--cartao); border-style: dashed; border-color: var(--ambar); }
+  .fc-dia.ok.ocupado i { background: var(--ambar); }
+  .l-sem { background: var(--vermelho-claro); border-color: var(--vermelho) !important; }
+  .l-falta { background: var(--ambar-claro); border-color: var(--c-f1d48a) !important; }
+  @media (max-width: 700px) {
+    .fc-linha, .fc-linha.feito { grid-template-columns: 1fr; }
+    .fc-campo { flex: 1; } .fc-campo .entrada { width: 100%; }
+  }
+  .fc-dia.antes { background: transparent; border-style: dashed; color: var(--suave); }
 </style>
 </head>
 <body class="carregando-app">
@@ -1247,6 +1362,229 @@
 
 <script type="text/plain" id="codigoApp">
 const D = window.__DADOS;
+/* ---------- fechamento diário de refeições ---------- */
+// A ordem das entradas de cada unidade tem que ser a mesma de FECHAMENTO.ENTRADAS na ponte (apps-script/Ponte.gs).
+// Cada unidade tem uma ou mais entradas, e cada entrada é uma linha da planilha.
+// O Work só envia: grava a QTD uma única vez e nunca lê a planilha.
+// Se a célula já estiver preenchida, a ponte não grava. O número fica só no Work, para controle da unidade.
+// Depois de lançado, o dia fica travado; correções são feitas direto na planilha.
+const FECH_ENTRADAS = {
+  'Atonal': [['Refeições', 'ATONAL']],
+  'Anatomic': [['Refeições', 'ANATOMIC']],
+  'Cevasa': [['Almoço', 'CEVASA ALM'], ['Janta', 'CEVASA JAN'], ['Madrugada', 'CEVASA MAD']],
+  'Cocapec': [['Cocapec', 'COCAPEC'], ['Credcocapec', 'CREDCOCAPEC']],
+  'Couroquímica': [['Couro', 'COURO'], ['Primavera', 'PRIMAVERA'], ['Marcela', 'MARCELA'], ['Comitê', 'COMITE'], ['Janta', 'JANTA']],
+  'Couroquímica CD': [['Refeições', 'CD']],
+  'Della Torre': [['Almoço', 'D.TORRE'], ['Janta', 'D.TORRE JANTA']],
+  'Democrata': [['Democrata', 'DEMOCRATA'], ['Focal', 'FOCAL']],
+  'Difiorenna': [['Almoço', 'DIFIORENNA'], ['Janta', 'linha abaixo de DIFIORENNA']],
+  'Dikka': [['Refeições', 'DIKKA']],
+  'Evasola': [['Almoço', 'EVASOLA'], ['Janta', 'linha abaixo de EVASOLA']],
+  'Ferracini': [['Ferracini', 'FERRACINI'], ['Arizona', 'ARIZONA']],
+  'Flormel': [['Almoço', 'FLORMEL'], ['Janta', 'linha abaixo de FLORMEL']],
+  'Gelco': [['Gelco almoço', 'GELCO ALM'], ['Gelco janta', 'GELCO JANTA'], ['Incal almoço', 'INCAL ALMOÇO'], ['Incal janta', 'INCAL JANTA']],
+  'J Arantes': [['Chok Doce', 'CHOK DOCE AL']],
+  'Jussara': [['Jussara', 'JUSSARA'], ['JBS almoço', 'JUSSARA JBS (linha 30)'], ['Jussara janta', 'JUSSARA JAN'], ['JBS janta', 'JUSSARA JBS (linha 32)']],
+  'Nino': [['Refeições', 'NINO']],
+  'Rochfer': [['Refeições', 'ROCHFER']]
+};
+const FECH_MSG_OCUPADO = 'Esse valor já foi colocado na planilha. Em dúvida, converse com o administrador.';
+const FECH = { dia: 'hoje', unidade: 0, mes: null, enviando: false };
+const FECH_UN = Object.keys(FECH_ENTRADAS);
+// unidades da pessoa que têm fechamento (a dela + as que também atende), com o nome igual ao da planilha
+const fechUnidades = () => !D.fechamentoAtivo ? [] : [D.usuario.unidade].concat(D.usuario.outrasUnidades || [])
+  .map(u => FECH_UN.find(k => normB(k) === normB(u))).filter((u, i, a) => u && a.indexOf(u) === i);
+// antes desta data o dia não conta como "faltando" (o Work começou a ser usado para o fechamento)
+const fechDesde = () => D.fechamentoDesde || isoDia(new Date(HOJE.getFullYear(), HOJE.getMonth(), 1));
+const fechLimite = () => fechDiaData(HOJE, -62);   // igual à ponte e ao banco
+const fechIdx = u => FECH_UN.indexOf(u);
+const fechDe = (un, dia) => (D.fechamentos || {})[un + '|' + dia] || null;
+const fechNum = n => Number(n).toLocaleString('pt-BR');
+const fechDiaBR = iso => iso.slice(8, 10) + '/' + iso.slice(5, 7);
+const fechDiaData = (d, n) => isoDia(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n));
+const fechOntem = () => fechDiaData(HOJE, -1);
+const fechTotal = f => f && f.itens ? f.itens.reduce((s, n) => s + n, 0) : 0;
+const NOMES_MES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+
+/** dias deste mês, até ontem, que ainda não têm lançamento */
+function fechPendentes(un) {
+  const lista = [];
+  for (let d = new Date(HOJE.getFullYear(), HOJE.getMonth(), 1); d < HOJE; d.setDate(d.getDate() + 1)) {
+    const k = isoDia(d); if (k >= fechDesde() && !fechDe(un, k)) lista.push(k);
+  }
+  return lista;
+}
+/** texto do que foi lançado: "Almoço 150 · Janta 30" */
+function fechResumo(un, f) {
+  if (f.sem) return 'Não teve refeição';
+  const ent = FECH_ENTRADAS[un];
+  if (ent.length === 1) return `<b>${fechNum(f.itens[0])}</b> refeições`;
+  return ent.map((e, j) => `${esc(e[0])} <b>${fechNum(f.itens[j])}</b>`).join(' · ');
+}
+/** campos de quantidade, um por entrada */
+function fechCampos(i, pref, dia, grande) {
+  const ent = FECH_ENTRADAS[FECH_UN[i]];
+  return ent.map((e, j) => `<label class="fc-campo${grande ? ' grande' : ''}"><span>${esc(ent.length === 1 ? 'Nº de refeições' : e[0])}</span>
+      <input id="${pref}${i}_${j}" class="entrada" type="number" min="0" step="1" inputmode="numeric" placeholder="0"
+        onkeydown="if(event.key==='Enter')${grande ? `confirmarLancamento(${i}, '${dia}')` : `lancarRapido(${i}, '${dia}')`}"></label>`).join('');
+}
+function fechLer(i, pref) {
+  const ent = FECH_ENTRADAS[FECH_UN[i]], vals = [];
+  for (let j = 0; j < ent.length; j++) {
+    const el = document.getElementById(pref + i + '_' + j), v = el ? el.value.trim() : '';
+    if (!/^\d+$/.test(v)) { toast(ent.length === 1 ? 'Digite o número de refeições (só números).' : 'Preencha todos os campos (use 0 quando não teve).', 'alerta'); if (el) el.focus(); return null; }
+    vals.push(Number(v));
+  }
+  return vals;
+}
+
+/* ----- cartão da página inicial ----- */
+function blocoFechamentoInicio() {
+  const uns = fechUnidades(); if (!uns.length) return '';
+  const dia = FECH.dia === 'ontem' ? fechOntem() : isoDia(HOJE);
+  const linhas = uns.map(u => {
+    const f = fechDe(u, dia), i = fechIdx(u);
+    const nome = `<span class="fc-un">${ic('predio', 16)}<b>${esc(u)}</b></span>`;
+    if (f) return `<div class="fc-linha feito ${f.sem ? 'sem' : ''}">${nome}
+      <span class="fc-st">${ic(f.sem ? 'fechar' : 'check', 16)} <span>${fechResumo(u, f)}</span><small>lançado por ${esc(f.por)} às ${esc(f.hora)}</small></span>
+      ${f.ocupado ? `<p class="fc-ocupado">${ic('alerta', 14)} ${FECH_MSG_OCUPADO} Este número ficou só para seu controle.</p>` : ''}</div>`;
+    return `<div class="fc-linha">${nome}
+      <div class="fc-acao">${fechCampos(i, 'fcQ', dia, false)}
+        <button class="botao pq" onclick="lancarRapido(${i}, '${dia}')">${ic('check', 15)} Lançar</button></div>
+      <a class="fc-sem" onclick="salvarFechamento(${i}, '${dia}', null, true)">Não teve refeição</a></div>`;
+  }).join('');
+  const pend = uns.reduce((s, u) => s + fechPendentes(u).filter(k => k !== dia).length, 0);
+  const feitos = uns.filter(u => fechDe(u, dia)).length;
+  return `<section class="bloco fechamento">
+    <div class="fc-cab"><div><h3>${ic('talheres', 19)} Fechamento de refeições</h3>
+      <p class="sub">${feitos === uns.length ? `${ic('check', 14)} Tudo lançado para ${FECH.dia === 'ontem' ? 'ontem' : 'hoje'}. Obrigado!` : 'Lance quantas refeições a unidade serviu. Vai direto para a planilha de fechamento e não dá para alterar depois.'}</p></div>
+      <div class="chips"><button class="chip ${FECH.dia === 'hoje' ? 'sel' : ''}" onclick="FECH.dia='hoje'; desenhar(false)">Hoje · ${fechDiaBR(isoDia(HOJE))}</button>
+        <button class="chip ${FECH.dia === 'ontem' ? 'sel' : ''}" onclick="FECH.dia='ontem'; desenhar(false)">Ontem · ${fechDiaBR(fechOntem())}</button></div></div>
+    ${linhas}
+    <div class="fc-pe">${pend ? `<a class="fc-pend" onclick="ir('fechamentos')">${ic('alerta', 15)} ${plural(pend, 'dia sem lançamento', 'dias sem lançamento')} neste mês</a>`
+      : `<span class="fc-emdia">${ic('check', 15)} Mês em dia</span>`}
+      <a class="ver-mais" style="margin:0" onclick="ir('fechamentos')">Ver o calendário do mês →</a></div>
+  </section>`;
+}
+function lancarRapido(i, dia) {
+  const vals = fechLer(i, 'fcQ'); if (vals) salvarFechamento(i, dia, vals, false);
+}
+
+/* ----- aba Fechamentos: calendário da unidade ----- */
+function telaFechamentos() {
+  const minhas = fechUnidades();
+  if (!minhas.length) return `<h1>Fechamentos</h1><div class="vazio">Sua unidade não tem fechamento de refeições.</div>`;
+  const un = minhas[Math.min(FECH.unidade, minhas.length - 1)];
+  const m = FECH.mes || new Date(HOJE.getFullYear(), HOJE.getMonth(), 1);
+  const ano = m.getFullYear(), mes = m.getMonth(), nDias = new Date(ano, mes + 1, 0).getDate(), ini = new Date(ano, mes, 1).getDay();
+  const ehMesAtual = ano === HOJE.getFullYear() && mes === HOJE.getMonth();
+  const iu = fechIdx(un);
+  let ok = 0, sem = 0, falta = 0, total = 0, cel = '';
+  for (let i = 0; i < ini; i++) cel += '<div class="fc-dia vazio"></div>';
+  for (let d = 1; d <= nDias; d++) {
+    const data = new Date(ano, mes, d), k = isoDia(data), f = fechDe(un, k), hoje = k === isoDia(HOJE), futuro = data > HOJE || (!f && k < fechLimite());
+    let cls, txt;
+    if (f && f.sem) { cls = 'sem'; txt = 'sem refeição'; sem++; }
+    else if (f) { cls = 'ok' + (f.ocupado ? ' ocupado' : ''); txt = fechNum(fechTotal(f)); ok++; total += fechTotal(f); }
+    else if (futuro) { cls = 'futuro'; txt = ''; }
+    else if (hoje) { cls = 'hoje-pend'; txt = 'lançar hoje'; }
+    else if (k < fechDesde()) { cls = 'antes'; txt = ''; }
+    else { cls = 'falta'; txt = 'faltando'; falta++; }
+    cel += `<button class="fc-dia ${cls} ${hoje ? 'hoje' : ''}" ${futuro ? 'disabled' : `onclick="abrirLancamento(${iu}, '${k}')"`}>
+      <span class="n">${d}</span><small>${txt}</small>${f && f.sem ? `<i>${ic('fechar', 11)}</i>` : f ? `<i>${ic(f.ocupado ? 'alerta' : 'check', 12)}</i>` : ''}</button>`;
+  }
+  const seletor = minhas.length > 1 ? `<div class="chips fc-unidades">${minhas.map((u, i) => {
+      const p = fechPendentes(u).length;
+      return `<button class="chip ${u === un ? 'sel' : ''}" onclick="FECH.unidade=${i}; desenhar(false)">${esc(u)}${p ? ` <span class="fc-badge">${p}</span>` : ''}</button>`; }).join('')}</div>` : '';
+  return `<h1>Fechamentos</h1>
+    <p class="sub">Verde é dia lançado. Toque num dia amarelo para lançar o que ficou faltando. Depois de lançado, o dia não pode ser alterado aqui.</p>
+    ${seletor}
+    <div class="bloco fc-cal">
+      <div class="fc-mes"><button class="redondo" onclick="FECH.mes=new Date(${ano}, ${mes - 1}, 1); desenhar(false)" aria-label="Mês anterior">${ic('esquerda', 18)}</button>
+        <h2>${maiuscula(NOMES_MES[mes])} de ${ano}</h2>
+        <button class="redondo" ${ehMesAtual ? 'disabled' : ''} onclick="FECH.mes=new Date(${ano}, ${mes + 1}, 1); desenhar(false)" aria-label="Próximo mês">${ic('direita', 18)}</button></div>
+      <div class="fc-resumo"><span class="r-ok">${ic('check', 14)} ${plural(ok, 'dia lançado', 'dias lançados')}</span>
+        ${sem ? `<span class="r-sem">${plural(sem, 'dia sem refeição', 'dias sem refeição')}</span>` : ''}
+        ${falta ? `<span class="r-falta">${ic('alerta', 14)} ${plural(falta, 'dia faltando', 'dias faltando')}</span>` : ''}
+        <span class="r-total">${ic('talheres', 14)} ${fechNum(total)} refeições lançadas no mês</span></div>
+      <div class="fc-semana">${['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'].map(s => `<span>${s}</span>`).join('')}</div>
+      <div class="fc-grade">${cel}</div>
+      <div class="fc-legenda"><span><i class="l-ok"></i>Lançado</span><span><i class="l-sem"></i>Não teve refeição</span><span><i class="l-falta"></i>Faltando</span><span><i class="l-hoje"></i>Hoje</span></div>
+    </div>`;
+}
+
+/* ----- janela de um dia: lançar (se vazio) ou só ver (se já lançado) ----- */
+function abrirLancamento(i, dia) {
+  const un = FECH_UN[i], f = fechDe(un, dia);
+  const dt = new Date(dia + 'T12:00:00');
+  const titulo = `${maiuscula(dt.toLocaleDateString('pt-BR', { weekday: 'long' }))}, ${fechDiaBR(dia)}`;
+  if (f) {
+    abrirModal(`<div class="modal-cab"><h2>${titulo}</h2><button class="redondo" onclick="fecharModal()" aria-label="Fechar">${ic('fechar', 18)}</button></div>
+      <div class="modal-corpo">
+        <p class="fc-modal-un">${ic('predio', 16)} ${esc(un)}</p>
+        <div class="fc-visto ${f.sem ? 'sem' : ''}">${ic(f.sem ? 'fechar' : 'check', 18)} <span>${fechResumo(un, f)}</span></div>
+        <p class="fc-hist">${ic('relogio', 14)} Lançado por ${esc(f.por)} em ${fechDiaBR(f.quando)} às ${esc(f.hora)}.</p>
+        <p class="fc-aviso">${ic('alerta', 15)} ${f.ocupado ? FECH_MSG_OCUPADO + ' Este número ficou só para seu controle e não foi para a planilha.'
+          : 'Este dia já foi enviado para a planilha e não pode ser alterado pelo Work. Em dúvida, converse com o administrador.'}</p>
+      </div>
+      <div class="modal-pe"><button class="botao" onclick="fecharModal()">Entendi</button></div>`);
+    return;
+  }
+  abrirModal(`<div class="modal-cab"><h2>Lançar ${titulo}</h2><button class="redondo" onclick="fecharModal()" aria-label="Fechar">${ic('fechar', 18)}</button></div>
+    <div class="modal-corpo">
+      <p class="fc-modal-un">${ic('predio', 16)} ${esc(un)}</p>
+      <div id="fcModalCampos" class="fc-campos-modal">${fechCampos(i, 'fcM', dia, true)}</div>
+      <label class="fc-check"><input type="checkbox" id="fcModalSem"
+          onchange="document.querySelectorAll('#fcModalCampos input').forEach(q => { q.disabled = this.checked; if (this.checked) q.value = ''; })">
+        <span><b>Não teve refeição neste dia</b><small>Feriado, unidade fechada, sem expediente... Grava 0 na planilha.</small></span></label>
+      <p class="fc-aviso">${ic('alerta', 15)} Confira antes de lançar: depois de enviado, não dá para alterar pelo Work.</p>
+    </div>
+    <div class="modal-pe"><button class="botao sec" onclick="fecharModal()">Cancelar</button>
+      <button class="botao" onclick="confirmarLancamento(${i}, '${dia}')">${ic('check', 16)} Lançar</button></div>`);
+  setTimeout(() => { const q = document.querySelector('#fcModalCampos input'); if (q) q.focus(); }, 50);
+}
+function confirmarLancamento(i, dia) {
+  const sem = document.getElementById('fcModalSem').checked;
+  const vals = sem ? null : fechLer(i, 'fcM');
+  if (!sem && !vals) return;
+  fecharModal();
+  salvarFechamento(i, dia, vals, sem);
+}
+async function salvarFechamento(i, dia, vals, sem) {
+  const un = FECH_UN[i];
+  if (fechDe(un, dia)) { toast('Este dia já foi lançado.', 'alerta'); return; }
+  if (FECH.enviando) return;
+  FECH.enviando = true;
+  document.querySelectorAll('.fechamento button, .modal-pe button').forEach(b => { b.disabled = true; });
+  toast('Enviando para a planilha…', 'relogio', 20000);
+  try {
+    const r = await ponte('fechamento', { unidade: un, dia: dia, itens: sem ? null : vals, sem: !!sem });
+    D.fechamentos = D.fechamentos || {};
+    D.fechamentos[un + '|' + dia] = fechDoBanco(r.registro || { unidade: un, dia: dia, itens: sem ? FECH_ENTRADAS[un].map(() => 0) : vals, sem: !!sem,
+      enviado: r.enviado, por: D.usuario.email, criado_em: new Date().toISOString() });
+    if (r.ocupado) toast(FECH_MSG_OCUPADO, 'alerta', 7000);
+    else toast('Lançado · ' + un + ' · ' + fechDiaBR(dia), 'check', 3500);
+  } catch (e) {
+    toast(e.message || 'Não consegui enviar. Tente de novo.', 'alerta', 7000);
+  } finally {
+    FECH.enviando = false;
+    desenhar(false);
+  }
+}
+/** linha de ws_fechamentos → formato das telas */
+function fechDoBanco(l) {
+  const c = new Date(l.criado_em || Date.now());
+  const meu = String(l.por || '').toLowerCase() === String(D.usuario.email || '').toLowerCase();
+  return { itens: (l.itens || []).map(Number), sem: !!l.sem, ocupado: l.enviado === false,
+    por: meu ? D.usuario.nome : nomeDoEmailB(l.por || ''), quando: isoDia(c), hora: c.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) };
+}
+// lançamentos que vieram do banco (últimos 62 dias)
+D.fechamentos = {};
+(D.fechamentosBrutos || []).forEach(l => {
+  const un = FECH_UN.find(k => normB(k) === normB(l.unidade));
+  if (un && /^\d{4}-\d{2}-\d{2}$/.test(String(l.dia))) D.fechamentos[un + '|' + l.dia] = fechDoBanco(l);
+});
+
 const LOGO = LOGO_B64;
 const ICONE = ICONE_B64;
 
@@ -1562,6 +1900,7 @@ function telaInicio() {
       <div class="hoje-card" onclick="ir('agenda')" title="Abrir agenda"><div class="m">${HOJE.toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '')}</div>
         <div class="d">${HOJE.getDate()}</div><div class="s">${maiuscula(HOJE.toLocaleDateString('pt-BR', { weekday: 'long' }))}</div></div>
     </div>
+    ${blocoFechamentoInicio()}
     ${D.chamados ? `<div class="acoes-grandes"><a class="acao principal" href="${esc(D.chamados)}" target="_blank" rel="noopener"><div class="ic">${ic('chamado', 26)}</div>
       <div><b>Abrir um chamado</b><small>EPI, manutenção, materiais, TI...</small></div></a></div>` : ''}
     ${avisos ? `<div class="duas"><div>${blocoMeus}</div><div class="lado-avisos">${avisos}</div></div>` : blocoMeus}
@@ -3128,7 +3467,7 @@ function desenhar(topo = true) {
   const y = window.scrollY;
   if (base !== 'painel') { pnEditando = false; }
   document.body.dataset.rota = q ? 'busca' : base || 'inicio';
-  document.getElementById('app').innerHTML = q ? telaBusca(q) : base === 'area' ? telaArea(arg) : base === 'agenda' ? telaAgenda()
+  document.getElementById('app').innerHTML = q ? telaBusca(q) : base === 'area' ? telaArea(arg) : base === 'agenda' ? telaAgenda() : base === 'fechamentos' && fechUnidades().length ? telaFechamentos()
     : base === 'atalhos' ? telaAtalhos() : base === 'painel' ? telaPainel(arg) : base === 'admin' ? telaAdmin()
     : base === 'formularios' ? telaFormularios() : base === 'form' ? telaForm(arg) : base === 'formedit' ? telaFormEdit(arg)
     : base === 'paulinho' ? telaPaulinho() : base === 'perfil' ? telaPerfil() : base === 'manutencao' ? telaManutencao() : telaInicio();
@@ -3171,6 +3510,7 @@ function montarTopo() {
     `<div class="lat-grupo">Geral</div>` +
     itemMenu('inicio', '', 'casa', 'Início') +
     itemMenu('agenda', 'agenda', 'agenda', 'Agenda') +
+    (fechUnidades().length ? itemMenu('fechamentos', 'fechamentos', 'talheres', 'Fechamentos') : '') +
     ((D.formularios || []).length ? itemMenu('formularios', 'formularios', 'formulario', 'Formulários') : '') +
     itemMenu('atalhos', 'atalhos', 'estrela', 'Meus atalhos', '<span class="qtd-fav"></span>') +
     `<button data-id="paulinho" onclick="ir('paulinho')" title="Paulinho, assistente virtual" class="item-paulinho"><img src="${PAULINHO_ROSTO}" alt=""><span class="rot">Paulinho</span><span class="tag-ia">IA</span></button>` +
@@ -3389,7 +3729,8 @@ async function carregarBruto() {
   const desde = isoDia(new Date(hoje.getTime() - JANELA.antes * 864e5)), ate = isoDia(new Date(hoje.getTime() + JANELA.depois * 864e5));
   const perfil = await q(sb.rpc('ws_perfil'));
   if (!perfil) return { semAcesso: true, email: email };
-  const [eu, areas, links, paineis, forms, cals, eventos, avisos, aniv, prefs, config, anivEquipe, leituras] = await Promise.all([
+  const desdeFech = isoDia(new Date(hoje.getTime() - 62 * 864e5));
+  const [eu, areas, links, paineis, forms, cals, eventos, avisos, aniv, prefs, config, anivEquipe, leituras, fech] = await Promise.all([
     q(sb.from('ws_usuarios').select('*').eq('email', email).maybeSingle()),
     q(sb.from('ws_areas').select('*').order('ordem')),
     todas(() => sb.from('ws_links').select('*').order('ordem').order('titulo')),
@@ -3403,13 +3744,14 @@ async function carregarBruto() {
     q(sb.from('ws_config').select('chave,valor')).catch(() => []),   // antes de rodar o SQL do Paulinho a tabela não existe
     q(sb.rpc('ws_aniversarios_equipe')).catch(() => []),             // aniversários cadastrados no próprio perfil
     q(sb.from('ws_avisos_leitura').select('aviso,lido_em').eq('email', email)).catch(() => []),   // "li e estou ciente"
+    todas(() => sb.from('ws_fechamentos').select('unidade,dia,itens,sem,enviado,por,criado_em').gte('dia', desdeFech).order('dia')).catch(() => []),   // fechamento de refeições
   ]);
   const total = perfil === 'super' || perfil === 'admin';
   const grupos = total ? await q(sb.from('ws_grupos').select('*').order('nome')) : [];
   const cfg = {}; (config || []).forEach(c => { cfg[c.chave] = c.valor; });
   sincronizarFotoGoogle(eu || {});
   return { email, perfil, eu: eu || {}, areas: soIdsOk(areas, 'áreas'), links: soIdsOk(links, 'atalhos'), paineis: soIdsOk(paineis, 'painéis'),
-    forms: soIdsOk(forms, 'formulários'), cals: soIdsOk(cals, 'agendas'), eventos: soIdsOk(eventos, 'eventos'), avisos, aniv, anivEquipe: anivEquipe || [], leituras: leituras || [], prefs: prefs || {}, grupos, cfg };
+    forms: soIdsOk(forms, 'formulários'), cals: soIdsOk(cals, 'agendas'), eventos: soIdsOk(eventos, 'eventos'), avisos, aniv, anivEquipe: anivEquipe || [], leituras: leituras || [], fech: fech || [], prefs: prefs || {}, grupos, cfg };
 }
 
 /** monta os dados no mesmo formato que as telas usam */
@@ -3463,6 +3805,9 @@ function montarD(b) {
     unidadesForm: unidadesForm,
     categorias: CATEGORIAS,
     planilha: '',
+    fechamentoAtivo: String(b.cfg.fechamento_ativo || '').trim().toLowerCase() === 'sim',   // liga o cartão do fechamento de refeições
+    fechamentoDesde: /^\d{4}-\d{2}-\d{2}$/.test(String(b.cfg.fechamento_desde || '').trim()) ? String(b.cfg.fechamento_desde).trim() : '',
+    fechamentosBrutos: b.fech || [],
     admin: total ? dadosAdmin(b) : null,
   };
 }
