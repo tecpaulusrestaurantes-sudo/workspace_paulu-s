@@ -1,0 +1,38 @@
+.folha,.folha *{box-sizing:border-box}
+.folha{background:#fff;color:#000;font-family:Comfortaa,sans-serif;display:flex;flex-direction:column;overflow:hidden;--texto:12px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.fh{width:1123px;height:794px}
+.fv{width:794px;height:1123px}
+.faixa{position:relative;flex-shrink:0;height:162px;padding:0 48px;background:var(--cor);color:#fff;display:flex;flex-direction:column;justify-content:center;gap:7px;overflow:hidden}
+.fv .faixa{height:240px;gap:12px}
+.faixa .fundo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.faixa .sombra{position:absolute;inset:0;background:linear-gradient(90deg,var(--cor) 0%,color-mix(in srgb,var(--cor) 80%,transparent) 32%,transparent 52%)}
+.faixa .rotulo,.faixa .unidade,.faixa .sub{position:relative}
+.rotulo{font-size:17px;font-weight:300;letter-spacing:4px}
+.unidade{font-family:"Naked Power",Comfortaa,sans-serif;font-weight:700;font-size:38px;line-height:1.05;text-transform:uppercase;width:62%}
+.sub{font-size:17px;font-weight:700}
+.area{flex:1;min-height:0;margin:16px 48px 0}
+.fv .area{margin-top:26px}
+.area table{width:100%;height:100%;table-layout:fixed;border-collapse:separate;border-spacing:0}
+.area thead th{height:46px;padding:0 0 6px;border-bottom:2.5px solid var(--cor);vertical-align:middle}
+.area thead .canto{width:124px}
+.fv .area thead .canto{width:116px}
+.area thead b{display:block;font-size:13px;letter-spacing:1.2px;color:var(--escura)}
+.area thead i{display:block;margin-top:3px;font-size:12px;font-style:normal;font-weight:400;color:#4d4d4d}
+.area tbody th{background:#efdece;border-bottom:1px solid #fff;padding:4px 8px;font-size:11px;line-height:1.35;letter-spacing:1.2px;font-weight:700;color:var(--escura);text-align:center;text-transform:uppercase;overflow-wrap:anywhere}
+.area td{border-bottom:1px solid #d9d9d9;padding:5px 4px;text-align:center;vertical-align:middle}
+.prato+.prato::before{content:"";display:block;width:18px;height:1px;background:#a9b3af;margin:5px auto}
+.prato .nome{font-size:var(--texto);line-height:1.18;font-weight:700;border-radius:3px;display:inline-block;max-width:none}
+.prato .marca{background:#ffe08a}
+.pe{flex-shrink:0;padding:18px 48px 26px;display:flex;align-items:center;justify-content:space-between;gap:32px;font-size:12px;line-height:1.6;text-align:right;color:#4d4d4d}
+.pe .logo{height:50px;max-width:240px;object-fit:contain;object-position:left}
+.pe b{color:var(--escura)}
+.densa .faixa{height:132px;gap:4px}
+.densa.fv .faixa{height:180px}
+.densa .area{margin-top:8px}
+.densa .area thead th{height:38px}
+.densa .area td{padding:2px 3px}
+.densa .area tbody th{padding:1px 6px;font-size:9.5px;line-height:1.2;letter-spacing:.8px}
+.densa .prato{line-height:1}
+.densa .prato+.prato::before{margin:2px auto;width:12px}
+.densa .prato .nome{line-height:1.08}
+.densa .pe{padding:10px 48px 16px}

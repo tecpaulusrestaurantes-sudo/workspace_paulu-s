@@ -3457,6 +3457,33 @@ function telaHistorico() {
     ${HIST.fim ? '' : `<div style="text-align:center;margin:16px 0"><button class="botao sec" ${HIST.carregando ? 'disabled' : ''} onclick="carregarHistorico(false)">${HIST.carregando ? 'Carregando...' : 'Carregar mais antigos'}</button></div>`}`;
 }
 
+/* ===== Cardápios: o código fica na pasta cardapios/ e só é baixado quando alguém abre a aba ===== */
+const CP_VERSAO = '1';
+let cpCarga = null;
+function abrirCardapios(arg) {
+  if (window.CP_PRONTO) return telaCardapios(arg);
+  cpCarga = cpCarga || carregarCardapios().then(() => { window.CP_PRONTO = true; if (rota.split(':')[0] === 'cardapios') desenhar(); })
+    .catch(e => { console.error(e); cpCarga = null; if (rota.split(':')[0] === 'cardapios') { document.getElementById('app').innerHTML = '<h1>Cardápios</h1><p class="sub">Não consegui abrir. Confira a internet.</p><p><button class="botao" onclick="desenhar()">Tentar de novo</button></p>'; } });
+  return '<h1>Cardápios</h1><p class="sub">Carregando...</p>';
+}
+async function carregarCardapios() {
+  const url = f => 'cardapios/' + f + '?v=' + CP_VERSAO;
+  const pega = async f => { const r = await fetch(url(f)); if (!r.ok) throw new Error(f + ' ' + r.status); return r; };
+  const embutida = async (f, tipo) => { const b = new Blob([await (await pega(f)).arrayBuffer()], { type: tipo }); return new Promise((ok, falha) => { const l = new FileReader(); l.onload = () => ok(l.result); l.onerror = falha; l.readAsDataURL(b); }); };
+  const por = (tag, attrs) => new Promise((ok, falha) => { const e = Object.assign(document.createElement(tag), attrs); e.onload = ok; e.onerror = () => { e.remove(); falha(new Error('não carregou')); }; document.head.append(e); });
+  // Fontes e imagens da folha ficam embutidas porque o PDF e a imagem são montados no próprio navegador.
+  const png = f => embutida('img/' + f + '.png', 'image/png'), fonte = (nome, peso, f) => embutida('fontes/' + f, 'font/' + f.slice(-3)).then(u => ({ nome, peso, url: u }));
+  const [fundoH, fundoV, logo, css, ext, ...fontes] = await Promise.all([png('fundo-horizontal'), png('fundo-vertical'), png('logo'), pega('folha.css').then(r => r.text()), pega('extensao.json').then(r => r.json()),
+    fonte('Comfortaa', 700, 'Comfortaa-Bold.ttf'), fonte('Comfortaa', 400, 'Comfortaa-Regular.ttf'), fonte('Comfortaa', 300, 'Comfortaa-Light.ttf'), fonte('Naked Power', 700, 'NakedPower-Bold.otf')]);
+  window.CP_IMG = { fundoH, fundoV, logo };
+  for (let i = 1; i <= 6; i++) CP_IMG['t' + i] = url('img/t' + i + '.png');
+  window.CP_FONTES = fontes; window.CP_FOLHA_CSS = css;
+  window.CP_EXT = { versao: ext.versao, url: 'cardapios/extensao-cardapios.zip?v=' + ext.versao };
+  fontes.forEach(f => document.fonts.add(new FontFace(f.nome, 'url(' + f.url + ')', { weight: String(f.peso) })));
+  await Promise.all([por('link', { rel: 'stylesheet', href: url('cardapios.css') }), ...['fflate.js', 'nucleo.js', 'folha.js'].map(f => por('script', { src: url(f) }))]);
+  await por('script', { src: url('cardapios.js') });
+}
+
 /* ================= NAVEGAÇÃO ================= */
 let rota = '';
 const ANIMAR_NAO = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -3467,10 +3494,11 @@ function desenhar(topo = true) {
   const y = window.scrollY;
   if (base !== 'painel') { pnEditando = false; }
   document.body.dataset.rota = q ? 'busca' : base || 'inicio';
-  document.getElementById('app').innerHTML = q ? telaBusca(q) : base === 'area' ? telaArea(arg) : base === 'agenda' ? telaAgenda() : base === 'fechamentos' && fechUnidades().length ? telaFechamentos()
+  document.getElementById('app').innerHTML = q ? telaBusca(q) : base === 'area' ? telaArea(arg) : base === 'agenda' ? telaAgenda() : base === 'cardapios' ? abrirCardapios(arg) : base === 'fechamentos' && fechUnidades().length ? telaFechamentos()
     : base === 'atalhos' ? telaAtalhos() : base === 'painel' ? telaPainel(arg) : base === 'admin' ? telaAdmin()
     : base === 'formularios' ? telaFormularios() : base === 'form' ? telaForm(arg) : base === 'formedit' ? telaFormEdit(arg)
     : base === 'paulinho' ? telaPaulinho() : base === 'perfil' ? telaPerfil() : base === 'manutencao' ? telaManutencao() : telaInicio();
+  if (!q && base === 'cardapios' && window.CP_PRONTO) cpDepois(arg);
   const secao = q ? 'busca' : base === 'area' ? 'area:' + arg : base === 'manutencao' ? 'area:' + MANUT.area : base === 'painel' ? 'area:' + ((D.paineis.find(p => p.id === arg) || {}).area)
     : (base === 'form' || base === 'formedit') ? 'formularios' : base || 'inicio';
   document.querySelectorAll('#menu button, #barra button, #latPe button').forEach(b => b.classList.toggle('ativo', b.dataset.id === secao));
@@ -3510,6 +3538,7 @@ function montarTopo() {
     `<div class="lat-grupo">Geral</div>` +
     itemMenu('inicio', '', 'casa', 'Início') +
     itemMenu('agenda', 'agenda', 'agenda', 'Agenda') +
+    itemMenu('cardapios', 'cardapios', 'panela', 'Cardápios') +
     (fechUnidades().length ? itemMenu('fechamentos', 'fechamentos', 'talheres', 'Fechamentos') : '') +
     ((D.formularios || []).length ? itemMenu('formularios', 'formularios', 'formulario', 'Formulários') : '') +
     itemMenu('atalhos', 'atalhos', 'estrela', 'Meus atalhos', '<span class="qtd-fav"></span>') +
